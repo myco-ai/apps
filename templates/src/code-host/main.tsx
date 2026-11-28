@@ -36,6 +36,7 @@ import {
   type Page,
   type Provider,
 } from "./client";
+import { filterSupport as providerFilterSupport } from "./providers";
 import { demoData } from "./demo";
 import { History } from "./history";
 import { DetailSplitter } from "./splitter";
@@ -58,8 +59,8 @@ const errorText = (error: unknown) => {
   const code = (error as { code?: string })?.code || "failed";
   const text: Record<string, string> = {
     unsupported: tr(
-      "This needs a desktop App with code-host support. Update the App and workspace, then reopen this page.",
-      "需要支持代码托管的桌面 App。请更新 App 和工作区，再重新打开此页。",
+      "This needs the new credential bridge. Update the desktop myco App and this application, then reconnect your accounts.",
+      "需要新版凭证桥，请升级桌面 myco App 和此应用，再重新授权连接账户。",
     ),
     permission_denied: tr(
       "Access was refused. Check the page permission, token repository access and organization SSO.",
@@ -197,18 +198,13 @@ function ConnectDialog({
 }) {
   const [provider, setProvider] = useState<Provider>(initialProvider),
     [host, setHost] = useState(initialHost);
-  const [source, setSource] = useState("cli"),
-    [name, setName] = useState("");
+  const [name, setName] = useState("");
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const [tools, setTools] = useState<{ cli: string; installed: boolean }[]>([]);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = dialog.current!;
     d.showModal();
-    void accountCall("discover")
-      .then((v) => setTools(v as typeof tools))
-      .catch(() => {});
     return () => d.close();
   }, []);
   async function connect(event: React.FormEvent) {
@@ -221,7 +217,6 @@ function ConnectDialog({
         provider,
         host,
         name,
-        source,
       })) as Account;
       connected(account);
     } catch (e) {
@@ -248,7 +243,6 @@ function ConnectDialog({
         </form>
       </dialog>
     );
-  const cli = provider === "github" ? "gh" : "glab";
   return (
     <dialog
       ref={dialog}
@@ -294,7 +288,6 @@ function ConnectDialog({
                       ? "https://gitlab.com"
                       : "",
                 );
-                if (p === "gitea") setSource("token");
                 setError("");
               }}
             >
@@ -320,80 +313,10 @@ function ConnectDialog({
             "填写服务器地址，不带 API 路径；自建服务器需要受信任的 HTTPS 证书。",
           )}
         </p>
-        <div className="seg" aria-label={tr("Connection method", "连接方式")}>
-          <button
-            type="button"
-            aria-pressed={source === "cli"}
-            disabled={provider === "gitea"}
-            onClick={() => {
-              setSource("cli");
-            }}
-          >
-            {tr("Existing CLI login", "已有 CLI 登录")}
-          </button>
-          <button
-            type="button"
-            aria-pressed={source === "token"}
-            onClick={() => setSource("token")}
-          >
-            {tr("Access token", "访问令牌")}
-          </button>
-        </div>
-        {source === "token" ? (
-          <>
-            <div className="cli-hint">
-              <LockKeyhole size={16} />
-              <p>
-                {tr(
-                  "The myco App will ask for your token in its own secure dialog. This page never receives it.",
-                  "myco App 将在自己的安全弹窗中请你输入令牌，此页面不会收到令牌。",
-                )}
-              </p>
-            </div>
-            <p className="hint">
-              {provider === "gitlab"
-                ? tr(
-                    "Grant read_api. Repository and SSO permissions still apply.",
-                    "授予 read_api；仓库权限和 SSO 授权仍需有效。",
-                  )
-                : provider === "github"
-                  ? tr(
-                      "Select your repositories and grant read access to issues, pull requests and metadata; commit history also needs Contents read access.",
-                      "选择所需仓库，并授予 Issue、Pull request 和元数据的只读权限。",
-                    )
-                  : tr(
-                      "Use a token with read access to repositories, issues and user identity.",
-                      "使用可读取仓库、Issue 和用户身份的令牌。",
-                    )}
-            </p>
-          </>
-        ) : (
-          <div className="cli-hint">
-            <code>
-              {cli} auth login
-              {host !== `https://${provider}.com`
-                ? ` --hostname ${(() => {
-                    try {
-                      return new URL(host).host;
-                    } catch {
-                      return "…";
-                    }
-                  })()}`
-                : ""}
-            </code>
-            <p>
-              {tools.find((t) => t.cli === cli)?.installed
-                ? tr(
-                    "CLI found on this computer. Connect imports its active account for this server. Switch accounts in the CLI, then connect again to add another.",
-                    "已找到本机 CLI，此次只导入该服务器的激活账户。要添加另一个账户，请先在 CLI 切换，再回来连接。",
-                  )
-                : tr(
-                    "Sign in on the computer running myco, then connect. You can also use a token without installing the CLI.",
-                    "请先在运行 myco 的电脑上登录，再连接；也可直接使用令牌，无需安装 CLI。",
-                  )}
-            </p>
-          </div>
-        )}
+        <div className="cli-hint"><LockKeyhole size={16}/><p>{tr(
+          "Choose a local CLI identity or enter an access token in the myco App dialog. This page never receives credentials.",
+          "在 myco App 弹窗中选择本机 CLI 账户或输入访问令牌，此页面不会收到凭证。",
+        )}</p></div>
         <label>
           {tr("Account label (optional)", "账户名称（可选）")}
           <input
@@ -800,25 +723,15 @@ function App() {
         const ctx = await myco?.ready;
         const ok = !!(
           ctx?.isolation &&
-          myco?.os &&
-          (await myco.os.has("forge.accounts"))
+          myco?.os && myco.credentials && myco.storage &&
+          (await myco.os.has("credentials.http"))
         );
         if (!alive) return;
         setPageURL(ctx?.page.url || "");
         setSupported(ok);
         if (ok) {
-          if (await myco!.os!.has("forge.filters")) {
-            try {
-              const f = await myco!.os!.call<FilterSupport>(
-                "forge.filters",
-                {},
-              );
-              if (alive && f.version === 1) setFilterSupport(f);
-            } catch {
-              /* Keep baseline queries on older or unavailable hosts. */
-            }
-          }
-          if (alive) setHistorySupport(await myco!.os!.has("forge.history"));
+          setFilterSupport(providerFilterSupport);
+          setHistorySupport(true);
           await loadAccounts();
         }
       } catch (e) {

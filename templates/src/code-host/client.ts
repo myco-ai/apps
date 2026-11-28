@@ -1,4 +1,3 @@
-import { myco } from "../_lib/myco";
 export type Provider = "github" | "gitlab" | "gitea";
 export type Account = {
   id: string;
@@ -63,19 +62,7 @@ export type Query = {
 };
 export const providerName = (p: Provider) =>
   ({ github: "GitHub", gitlab: "GitLab", gitea: "Gitea / Forgejo" })[p];
-export async function accounts(
-  action: string,
-  input: Record<string, unknown> = {},
-) {
-  if (!myco?.os) throw { code: "unsupported" };
-  return myco.os.call<
-    Account[] | Account | boolean | { cli: string; installed: boolean }[]
-  >("forge.accounts", { action, ...input });
-}
-export async function query<T>(input: Query): Promise<T> {
-  if (!myco?.os) throw { code: "unsupported" };
-  return myco.os.call<T>("forge.query", input, { timeout: 30000 });
-}
+export { accounts, query } from "./providers";
 /** Never turn provider-controlled text into a link carrying credentials or script. */
 export function safeLink(value: string, host: string): string | undefined {
   try {

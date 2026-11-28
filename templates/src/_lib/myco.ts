@@ -55,6 +55,7 @@ interface Bridge {
   on?(event: "preferences", callback: (value: PagePreferences) => void): () => void;
   /** The change feed moved on past what this page has (feature "data-reset"): list the records again. */
   on?(event: "reset", callback: (value: { reset: true }) => void): () => void;
+  storage?: { get<T=unknown>(key:string):Promise<T|null>; set(key:string,value:unknown):Promise<unknown>; remove(key:string):Promise<unknown> };
   ready: Promise<Ctx>;
   data: {
     list(collection?: string): Promise<PageDataList>;
@@ -77,6 +78,12 @@ interface Bridge {
   os?: MycoOS;
   /** Network-only bridge on iOS; independent of desktop computer access. */
   net?: MycoOS["net"];
+  /** Desktop credential handles; tokens are never returned to the page or agents. */
+  credentials?: {
+    list(): Promise<CredentialConnection[]>;
+    connect(descriptor: CredentialDescriptor): Promise<CredentialConnection>;
+    remove(id:string): Promise<boolean>;
+  };
   /** Public network media streaming (optional on older native clients). */
   media?: { url(address: string): string };
   remote?: {call<T>(action: string, args?: unknown): Promise<T>; onDisconnect?(handler:()=>void):()=>void};
@@ -207,11 +214,15 @@ export interface MycoOS {
     diarize(a: { path: string; speakers?: number; threshold?: number }): OSJob<{ turns: { start: number; end: number; speaker: number }[]; speakers: number; ms: number }>;
   };
   net: {
-    fetch(a: { url: string; method?: string; headers?: Record<string, string>; body?: string; body_encoding?: "base64"; response?: "auto" | "text" | "base64"; timeout_ms?: number; max_bytes?: number; redirect?: boolean }): Promise<{
+    fetch(a: { url?: string; credential?: string; path?: string; query?: Record<string,string>; method?: string; headers?: Record<string, string>; body?: string; body_encoding?: "base64"; response?: "auto" | "text" | "base64"; timeout_ms?: number; max_bytes?: number; redirect?: boolean }): Promise<{
       status: number; status_text: string; url: string; headers: Record<string, string>; body: string; encoding: "utf8" | "base64"; truncated?: boolean;
     }>;
   };
 }
+
+/** The host combines these paths with the page's declared network permission. */
+export type CredentialDescriptor = {name:string;origin:string;authentication:"bearer"|"token"|"private-token";paths:{path:string;prefix?:boolean}[]};
+export type CredentialConnection = CredentialDescriptor & {id:string;source:string};
 
 export const myco = (window as unknown as { myco?: Bridge }).myco;
 

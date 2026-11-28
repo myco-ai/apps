@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { build } from "esbuild";
-import { readFileSync, mkdtempSync, rmSync } from "node:fs";
+import { readFileSync, mkdtempSync, rmSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { createServer } from "node:http";
@@ -10,10 +10,11 @@ import { hostPath } from "./test-paths.mjs";
 // Mount the actual trusted-host prompt in a separate origin from an untrusted
 // app. The credential is typed only in the host and never sent via postMessage.
 const fixture = mkdtempSync(path.join(tmpdir(), "code-host-prompt-"));
-const component = hostPath("web/src/app/code-host-prompt.tsx");
+const shots=new URL("../artifacts/credential-prompt/",import.meta.url);mkdirSync(shots,{recursive:true});
+const component = hostPath("web/src/app/credential-prompt.tsx");
 const bundled = await build({
   stdin: {
-    contents: `import React from 'react';import{createRoot}from'react-dom/client';import{CodeHostPrompt}from ${JSON.stringify(component)};createRoot(document.getElementById('root')).render(<CodeHostPrompt prompt={{confirmation:'fixture',provider:'gitlab',host:'https://gitlab.example.com',source:'token',private_network:true}} answer={value=>{window.__answer=value;}}/>);`,
+    contents: `import React from 'react';import{createRoot}from'react-dom/client';import{CredentialPrompt}from ${JSON.stringify(component)};createRoot(document.getElementById('root')).render(<CredentialPrompt prompt={{confirmation:'fixture',name:'Fixture',origin:'https://gitlab.example.com',authentication:'bearer',paths:[{path:'/api/v4/projects/',prefix:true}],sources:[],verified:false,private_network:true}} answer={value=>{window.__answer=value;}}/>);`,
     resolveDir: hostPath("web"),
     loader: "tsx",
   },
@@ -54,7 +55,7 @@ const browser = await chromium.launch({
     : {}),
 });
 try {
-  const page = await browser.newPage();
+  const page = await browser.newPage({deviceScaleFactor:2});
   for (const [lang, theme, width] of [
     ["en", "light", 1200],
     ["en", "dark", 760],
@@ -69,14 +70,15 @@ try {
         document.documentElement.classList.toggle("dark", theme === "dark"),
       theme,
     );
-    const input = page.getByLabel(zh ? "访问令牌" : "Access token", {
-      exact: true,
-    });
+    const input = page.locator("input[type=password]");
     const bounds = await page.getByRole("dialog").boundingBox();
     assert.ok(
       bounds && bounds.x >= -1 && bounds.x + bounds.width <= width + 1,
       "host prompt overflow",
     );
+    await page.getByRole("dialog").evaluate(async el=>{await Promise.all(el.getAnimations().map(a=>a.finished));});
+    assert.equal(await page.locator(".app-kv").evaluateAll(rows=>rows.every(el=>el.scrollWidth<=el.clientWidth+1)),true,"connection scope row overflow");
+    await page.getByRole("dialog").screenshot({path:new URL(`${lang}-${theme}.png`,shots).pathname});
     await input.fill("fixture-native-secret");
     const submit = page.getByRole("button", {
       name: zh ? "连接" : "Connect",
@@ -92,6 +94,7 @@ try {
     const result = await page.evaluate(() => window.__answer);
     assert.deepEqual(result, {
       token: "fixture-native-secret",
+      source: "",
       allowPrivate: true,
     });
     assert.equal(await input.inputValue(), "");

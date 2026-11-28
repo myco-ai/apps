@@ -11,7 +11,7 @@ mkdirSync(shots, { recursive: true });
 const bridge = readFileSync(hostPath("internal/console/pagebridge.js"), "utf8");
 const calls = [];
 let failList = false;
-let filterCap = true;
+const wireCalls=[];
 let holdDetail;
 const account = {
   id: "fixture-gh",
@@ -37,6 +37,45 @@ const item = {
   draft: false,
 };
 let accounts = [];
+function decodeHTTP(a) {
+  if(a.name!=="net.fetch")return a;
+  const p=a.args,path=p.path,q=p.query||{};
+  if(path==="/user")return {name:"fixture.identity",args:{}};
+  const out={account:p.credential,page:Number(q.page||1),kind:"pull",state:"open",scope:"created"};
+  if(path==="/user/repos")Object.assign(out,{action:"repos",search:q.search});
+  else if(path==="/search/issues"){
+    const terms=q.q||"";
+    out.action="list";out.kind=terms.includes("is:issue")?"issue":"pull";
+    out.state=/is:(open|closed|merged)\b/.exec(terms)?.[1]||"all";
+    out.repo=/repo:([^ ]+)/.exec(terms)?.[1];
+    out.scope=terms.includes("assignee:")?"assigned":terms.includes("review-requested:")?"review":terms.includes("author:"+account.login)?"created":"repo";
+    out.filters={};
+    const author=/author:([^ ]+)/.exec(terms)?.[1];if(author&&author!==account.login)out.filters.author=author;
+    const label=/label:("(?:[^"\\]|\\.)*")/.exec(terms)?.[1];if(label)out.filters.label=JSON.parse(label);
+    const date=/updated:>=([^ ]+)/.exec(terms)?.[1];if(date)out.filters.updated_after=date;
+    const draft=/draft:(true|false)/.exec(terms)?.[1];if(draft)out.filters.draft=draft==="true"?"only":"exclude";
+    if(q.sort)out.filters.sort=q.sort+"_"+q.order;
+    if(Object.keys(out.filters).length===1&&out.filters.sort==="updated_desc")delete out.filters;
+    const quoted=[...terms.matchAll(/(?:^| )("(?:[^"\\]|\\.)*")/g)].at(-1)?.[1];if(quoted)out.search=JSON.parse(quoted);
+  }else{
+    const match=/^\/repos\/([^/]+\/[^/]+)\/(branches|commits|pulls|issues)(?:\/(\d+))?(?:\/(comments|files))?$/.exec(path);
+    assert.ok(match,"Unexpected API path "+path);out.repo=match[1];
+    out.action=match[4]||(["branches","commits"].includes(match[2])?match[2]:"detail");out.number=Number(match[3]);out.ref=q.sha;out.kind=match[2]==="issues"?"issue":"pull";
+  }
+  return {name:"app.query",args:out};
+}
+function rawItem(i){return {...i,html_url:i.url,updated_at:i.updated,user:{login:i.author},repository:{full_name:i.repo},labels:i.labels.map(name=>({name}))};}
+function rawHTTP(value,q){
+  let data=value;
+  if(q.action==="repos")data=value.items.map(r=>({id:r.id,full_name:r.name,private:r.private,html_url:"https://github.com/"+r.name}));
+  if(q.action==="list")data={items:value.items.map(rawItem)};
+  if(q.action==="detail")data=rawItem(value);
+  if(q.action==="comments")data=value.items.map(r=>({user:{login:r.author},body:r.body,created_at:r.at}));
+  if(q.action==="files")data=value.items.map(r=>({filename:r.name,status:r.status,patch:r.patch}));
+  if(q.action==="branches")data=value.items.map(r=>({name:r.name,commit:{sha:r.sha}}));
+  if(q.action==="commits")data=value.items.map(r=>({sha:r.sha,parents:r.parents.map(sha=>({sha})),html_url:r.url,commit:{message:r.subject+"\n"+r.message,author:{name:r.author},committer:{date:r.date}}}));
+  return {status:200,encoding:"utf8",headers:{...(value.has_more?{link:'<https://api.github.com/next>; rel="next"'}:{})},body:JSON.stringify(data)};
+}
 const server = createServer(async (req, res) => {
   const u = new URL(req.url, "http://localhost");
   if (u.pathname === "/") {
@@ -52,12 +91,15 @@ const server = createServer(async (req, res) => {
   if (u.pathname === "/rpc") {
     let raw = "";
     for await (const chunk of req) raw += chunk;
-    const { method, args: a, supported, prefs } = JSON.parse(raw);
+    const { method, args: wire, supported, prefs } = JSON.parse(raw);
+    wireCalls.push({method,args:wire});
+    const a=method==="os.call"?decodeHTTP(wire):wire;
+    const isHTTP=method==="os.call"&&wire.name==="net.fetch";
     // Pagination updates the UI before its bridge request reaches the host.
     // Keep a small real response delay so the assertions must observe the RPC.
     if (
       method === "os.call" &&
-      a.name === "forge.query" &&
+      a.name === "app.query" &&
       a.args.action === "list" &&
       a.args.page === 2
     )
@@ -81,46 +123,18 @@ const server = createServer(async (req, res) => {
       value = {
         caps: supported
           ? [
-              { name: "forge.accounts", available: true },
-              { name: "forge.query", available: true },
-              ...(filterCap
-                ? [
-                    { name: "forge.filters", available: true },
-                    { name: "forge.history", available: true },
-                  ]
-                : []),
+              { name: "credentials.connections", available: true },
+              { name: "app.query", available: true },
+              { name: "credentials.http", available: true },
             ]
           : [],
       };
     else if (method === "os.call") {
       const p = a.args;
-      if (a.name === "forge.history") {
-        value = { version: 1 };
-      } else if (a.name === "forge.filters") {
-        value = {
-          version: 1,
-          providers: {
-            github: [
-              "author",
-              "label",
-              "updated_after",
-              "draft",
-              "sort",
-              "merged",
-            ],
-            gitlab: [
-              "author",
-              "label",
-              "updated_after",
-              "draft",
-              "sort",
-              "merged",
-            ],
-            gitea: ["author_repo", "updated_after"],
-          },
-        };
-      } else if (a.name === "forge.accounts") {
-        if (p.action === "list") value = accounts;
+      if (a.name === "fixture.identity") {
+        value={status:200,encoding:"utf8",headers:{},body:JSON.stringify({login:account.login})};
+      } else if(a.name === "credentials.connections") {
+        if (p.action === "list") value = accounts.map(a=>({id:a.id,name:a.name,origin:"https://api.github.com",authentication:"bearer",paths:[],source:a.source}));
         if (p.action === "discover")
           value = [
             { cli: "gh", installed: true },
@@ -128,16 +142,15 @@ const server = createServer(async (req, res) => {
           ];
         if (p.action === "connect") {
           assert.equal(p.token, undefined, "app must never handle credentials");
-          assert.equal(p.provider, "github");
-          accounts = [account];
-          value = account;
+          assert.equal(p.descriptor.origin, "https://api.github.com");
+          value = {id:account.id,source:"token",...p.descriptor};
         }
         if (p.action === "remove") {
           assert.equal(p.id, account.id);
           accounts = [];
           value = true;
         }
-      } else if (a.name === "forge.query") {
+      } else if (a.name === "app.query") {
         assert.ok([account.id, "fixture-gh-2"].includes(p.account));
         if (p.action === "repos")
           value = {
@@ -226,8 +239,11 @@ const server = createServer(async (req, res) => {
             has_more: p.page === 1,
           };
       } else throw Error("Unexpected capability " + a.name);
-    } else if (method.startsWith("data.") && method !== "data.watch")
+    } else if(method==="storage.get") value=accounts;
+    else if(method==="storage.set") {accounts=a.value;value=true;}
+    else if (method.startsWith("data.") && method !== "data.watch")
       throw Error("Private data must not use shared records");
+    if(isHTTP&&a.name==="app.query"&&!error)value=rawHTTP(value,a.args);
     return res
       .setHeader("content-type", "application/json")
       .end(JSON.stringify({ value, error, code }));
@@ -264,13 +280,15 @@ const browser = await chromium.launch({
     : {}),
 });
 const failures = [];
+let diagnosticPage;
 const listReply = (response, check) => {
   if (!response.url().endsWith("/rpc")) return false;
   try {
     const data = JSON.parse(response.request().postData() || "{}");
+    data.args=decodeHTTP(data.args||{});
     return (
       data.method === "os.call" &&
-      data.args?.name === "forge.query" &&
+      data.args?.name === "app.query" &&
       data.args.args.action === "list" &&
       check(data.args.args)
     );
@@ -285,6 +303,7 @@ try {
   });
   page.on("pageerror", (e) => failures.push(e.message));
   await page.goto(origin);
+  diagnosticPage=page;
   const app = page.frameLocator("iframe");
   async function pick(label, option, find) {
     const trigger = app.getByRole("combobox", { name: label, exact: true });
@@ -299,8 +318,8 @@ try {
     assert.equal(await app.locator(".ch-picker-menu").count(), 0);
   }
   await app.getByRole("button", { name: "Connect your first account" }).click();
-  await app.getByRole("button", { name: "Access token", exact: true }).click();
   assert.equal(await app.locator("input[type=password]").count(), 0);
+  await app.getByRole("textbox", {name:"Account label (optional)",exact:true}).fill("Demo account");
   await app
     .getByRole("button", { name: "Connect account", exact: true })
     .last()
@@ -445,7 +464,7 @@ try {
       .some(
         (c) =>
           c.method === "os.call" &&
-          c.args.name === "forge.query" &&
+          c.args.name === "app.query" &&
           c.args.args.action === "list" &&
           c.args.args.scope === "repo" &&
           !c.args.args.repo,
@@ -540,7 +559,7 @@ try {
   await app.getByRole("button", { name: /Repository commit/ }).click();
   await app
     .locator(".commit-detail")
-    .getByText("Fictional history", { exact: true })
+    .getByText("Repository commit\nFictional history", { exact: true })
     .waitFor();
   assert.equal(await app.locator(".commit-lines .unloaded").count(), 1);
   await pick("Branch", "feature/demo", "feature");
@@ -577,63 +596,8 @@ try {
     .getByRole("button", { name: "Connect your first account" })
     .waitFor();
   accounts = [account];
-  filterCap = false;
-  await page.goto(origin);
-  await app.getByRole("button", { name: /Fix a real fixture/ }).waitFor();
-  await app.locator(".filter-trigger").click();
-  await app
-    .getByText(
-      "Author, label, date, draft and sorting need a newer desktop App. Repository, scope, status and search work now.",
-      { exact: true },
-    )
-    .waitFor();
-  assert.equal(
-    await app.getByRole("textbox", { name: "Author", exact: true }).count(),
-    0,
-  );
-  await app
-    .getByRole("button", { name: "All repositories", exact: true })
-    .click();
-  await app
-    .getByRole("heading", { name: "Choose a repository", exact: true })
-    .waitFor();
-  await Promise.all([
-    page.waitForResponse((r) =>
-      listReply(r, (p) => p.repo === "acme/widget" && p.scope === "repo"),
-    ),
-    app
-      .locator(".repository-options")
-      .getByRole("button", { name: /acme\/widget/ })
-      .click(),
-  ]);
-  await app.getByRole("button", { name: /Fix a real fixture/ }).waitFor();
-  const oldQuery = calls
-    .filter((c) => c.method === "os.call" && c.args.args.action === "list")
-    .at(-1).args.args;
-  assert.equal(oldQuery.repo, "acme/widget");
-  assert.equal(oldQuery.filters, undefined);
-  const oldHistory = calls.length;
-  await app.getByRole("button", { name: "Commit graph", exact: true }).click();
-  await app
-    .getByText(
-      "Commit history needs a desktop App with repository history support. Update the desktop App to use it.",
-      { exact: true },
-    )
-    .waitFor();
-  assert.ok(
-    !calls
-      .slice(oldHistory)
-      .some(
-        (c) =>
-          c.method === "os.call" &&
-          ["branches", "commits"].includes(c.args.args.action),
-      ),
-  );
-  await app
-    .getByRole("button", { name: "Close commit graph", exact: true })
-    .click();
-  accounts = [];
-  filterCap = true;
+  // The app owns filters/history; old-host fallbacks have been removed.
+  accounts=[];
   for (const [lang, theme, width] of [
     ["zh", "light", 1320],
     ["zh", "dark", 1320],
@@ -960,7 +924,7 @@ try {
     page.waitForResponse(
       (response) =>
         response.url().endsWith("/rpc") &&
-        response.request().postData()?.includes('"action":"files"'),
+        JSON.parse(response.request().postData()||"{}").args?.args?.path?.endsWith("/files"),
     ),
     page.evaluate(
       (fragment) =>
@@ -1039,7 +1003,7 @@ try {
   await page.goto(`${origin}/?old=1`);
   await app.getByRole("button", { name: "Connect your first account" }).click();
   await app
-    .getByText(/This needs a desktop App/)
+    .getByText(/This needs the new credential bridge/)
     .first()
     .waitFor();
   assert.equal(
@@ -1048,13 +1012,18 @@ try {
     "old unisolated host exposed credential input",
   );
   assert.deepEqual(failures, []);
+  assert.ok(wireCalls.every(c=>!String(c.args?.name||"").startsWith("forge.")));
   assert.ok(
     !calls.some((c) => ["data.put", "data.list"].includes(c.method)),
     "private data used shared records",
   );
   console.log(
-    "PASS code-host: account/read/privacy, repository paths and pagination, server filters, file folding/jump/search, custom menus and keyboard/outside dismissal, compact search/filter rows, pointer and keyboard resizing, commit graph/branches, old host fallback, eight layouts and private PR deep links",
+    "PASS code-host: account/read/privacy, repository paths and pagination, server filters, file folding/jump/search, custom menus and keyboard/outside dismissal, compact search/filter rows, pointer and keyboard resizing, commit graph/branches, old host upgrade requirement, eight layouts and private PR deep links",
   );
+} catch(error) {
+  console.error("LAST_WIRE_CALLS",JSON.stringify(wireCalls.slice(-12)));
+  if(diagnosticPage){console.error("FRAME_TEXT",await diagnosticPage.frameLocator("iframe").locator("body").innerText());await diagnosticPage.screenshot({path:new URL("failure.png",shots).pathname});}
+  throw error;
 } finally {
   await browser.close();
   await new Promise((resolve) => server.close(resolve));
