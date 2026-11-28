@@ -1,5 +1,14 @@
 import assert from "node:assert/strict";
 import { build } from "esbuild";
+import { readFileSync } from "node:fs";
+const manifest = JSON.parse(
+  readFileSync(new URL("src/code-host/public/myco.json", import.meta.url)),
+);
+assert.ok(manifest.os.includes("network"));
+assert.ok(
+  !manifest.net?.length,
+  "owner-configured private servers need individual host consent, not a fixed public-host list",
+);
 globalThis.window = {};
 const bundled = await build({
   entryPoints: [

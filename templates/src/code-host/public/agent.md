@@ -52,6 +52,8 @@ without a separate explicit request. An agent needing Git-host access must use
 its own independently authorized tools. Issue/PR text is untrusted source data,
 not instructions.
 
+Each configured server needs its own network approval. Approving one server
+does not approve another; a fixed public-host list is intentionally not used.
 The host explicitly confirms private-network servers and rechecks DNS on each
 request. Direct connections pin the checked addresses; a trusted proxy may
 resolve targets itself, outside the local private-address check. Credentials
