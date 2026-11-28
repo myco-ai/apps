@@ -259,3 +259,68 @@ await assert.rejects(
 console.log(
   "PASS three-provider app-owned reads, pagination, filters, details, diffs, history and path validation",
 );
+
+// The shared host storage must receive per-connection writes, not stale full lists.
+const connectionRows = new Map(),
+  storage = new Map(),
+  storageWrites = [];
+let next = 0;
+globalThis.window.myco = {
+  credentials: {
+    list: async () => [...connectionRows.values()],
+    connect: async (d) => {
+      const c = { ...d, id: "fixture-" + ++next, source: "token" };
+      connectionRows.set(c.id, c);
+      return c;
+    },
+    remove: async (id) => {
+      connectionRows.delete(id);
+      return true;
+    },
+  },
+  storage: {
+    get: async (key) => storage.get(key) || null,
+    set: async (key, value) => {
+      storageWrites.push({ key, value });
+      storage.set(key, structuredClone(value));
+    },
+    remove: async (key) => storage.delete(key),
+  },
+  os: {
+    net: {
+      fetch: async () => ({
+        status: 200,
+        encoding: "utf8",
+        headers: {},
+        body: JSON.stringify({ login: "demo" }),
+      }),
+    },
+  },
+};
+const connected = await import(
+  "data:text/javascript;base64," +
+    Buffer.from(
+      bundled.outputFiles[0].text + "\n// account lifecycle fixture",
+    ).toString("base64")
+);
+const created = await Promise.all(
+  ["One", "Two"].map((name) =>
+    connected.accounts("connect", {
+      provider: "github",
+      host: "https://github.com",
+      name,
+    }),
+  ),
+);
+assert.equal((await connected.accounts("list")).length, 2);
+assert.ok(
+  storageWrites.every(
+    (w) => !Array.isArray(w.value) && w.key.endsWith(":" + w.value.id),
+  ),
+);
+await connected.accounts("remove", { id: created[0].id });
+assert.deepEqual(
+  (await connected.accounts("list")).map((a) => a.id),
+  [created[1].id],
+);
+console.log("PASS concurrent per-connection metadata and explicit revocation");

@@ -239,8 +239,8 @@ const server = createServer(async (req, res) => {
             has_more: p.page === 1,
           };
       } else throw Error("Unexpected capability " + a.name);
-    } else if(method==="storage.get") value=accounts;
-    else if(method==="storage.set") {accounts=a.value;value=true;}
+    } else if(method==="storage.get") value=accounts.find(v=>a.key.endsWith(":"+v.id))||null;
+    else if(method==="storage.set") {const id=a.key.split(":").at(-1);accounts=accounts.filter(v=>v.id!==id);if(a.value)accounts.push(a.value);value=true;}
     else if (method.startsWith("data.") && method !== "data.watch")
       throw Error("Private data must not use shared records");
     if(isHTTP&&a.name==="app.query"&&!error)value=rawHTTP(value,a.args);

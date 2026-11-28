@@ -4,16 +4,18 @@ A private local, read-only GitHub / GitLab / Gitea / Forgejo inbox. The person
 connects accounts from the app using a token entered in the trusted host dialog,
 or an existing `gh` / `glab`
 login. GitLab and GitHub Enterprise servers use an HTTPS origin. Gitea/Forgejo
-uses its access token. The API credential is verified with `/user` and stored in
-the desktop credential store; the renderer receives account metadata only.
+uses its access token. The host stores the credential in its local credential store; the application
+verifies `/user` through an opaque handle. The renderer never receives a token.
 
 There are no shared page records: accounts, repository lists, PRs, issues,
 comments and diffs are not automatically uploaded to the workspace. The example
 is fictional and never makes API calls. Disconnect removes this page's saved
 credential; it does not revoke the provider token or log out the provider CLI.
 
-This app needs a desktop version exposing `forge.accounts` and `forge.query`.
-Installing the template or updating the catalog cannot add that native feature.
+This app requires `credentials.http`, opaque `myco.credentials` connections and
+read-only authenticated `net.fetch`. Upgrade the desktop and this application,
+then reconnect existing accounts. The old forge bridge and credential migration
+are not supported. Installing the application cannot add a missing native bridge.
 Other clients show the example and an explicit upgrade notice.
 
 ## Using the app
@@ -25,19 +27,20 @@ Other clients show the example and an explicit upgrade notice.
   separate authorization. For GitLab use `read_api`. Gitea/Forgejo tokens need
   read repository, issue and user access. The app only sends fixed GET requests.
 - Existing CLI login: sign in on the computer running the desktop App, then
-  choose CLI login. The app copies the chosen server's current token into its
-  own private credential entry. Reconnect to pick up token rotation.
+  choose an identity in the trusted host dialog. CLI destinations are fixed by
+  the host; the application cannot supply CLI arguments or receive credentials.
+  Reconnect to pick up token rotation.
 - Choose pull requests or issues, an account, created/assigned/review scope,
   status and optionally a repository. Repository scope shows that repository's
   items. Results paginate, 50 items per account per page; GitHub search has its
   provider-imposed search cap and may report incomplete results.
 - Closed uses the provider's closed state. GitLab tracks merged MRs separately;
-  choose Merged (on a compatible desktop) or All statuses to include them.
+  choose Merged or All statuses to include them.
 - Open an item for its description, issue conversation or changed-file patches.
   Reviews, inline review comments, check runs and mutations are not implemented
   in this first version. Open the original item to perform those actions.
 - Private data stays in memory. Closing the page clears it. The local profile
-  is isolated by App profile, workspace credential and page; signing into a
+  is isolated by App profile, workspace credential, page and application; signing into a
   different workspace account requires connecting again.
 
 ## Agent boundary
@@ -82,11 +85,13 @@ asks them to connect. A missing or inaccessible item shows an explicit error.
 The detail header's Copy link button creates the same link for the current tab.
 The App forwards same-page and repeated link opens to the existing page.
 
-The current CLI import connects only the active `gh`/`glab` login for the chosen
-server. To add another GitHub login, the person can run
-`gh auth switch --hostname github.com --user other-demo`, then connect again.
-The app keeps both local accounts. It does not change the CLI's active login
-itself, and it does not yet provide a picker for all saved CLI identities.
+The host dialog discovers saved CLI identities and lets the person choose one.
+GitHub CLI sources select a specific saved user without changing the active CLI
+account; GitLab sources use the configured host identity. A manually pasted token
+is entered only in the host dialog. Connected account labels and handles persist
+in local page storage, one record per connection; repository and item data stay
+in memory. Connections from another page, profile or workspace sign-in cannot
+be reused. Disconnect explicitly removes the local credential.
 
 ## Repository and combined filters
 
@@ -97,13 +102,13 @@ repository switches to Repository scope, which shows all its PRs/issues, rather
 than silently keeping Created by me. Created, Assigned and Review can still
 narrow that repository. Clearing it returns to the personal inbox.
 
-More filters negotiates `forge.filters` version 1. On a compatible desktop,
+Provider adapters in this application implement combined filters.
 GitHub/GitLab support exact author, one exact label, UTC update date, PR draft
 state, merged PR status and creation/update sorting. Gitea supports update date
 and repository-scoped authors; unavailable fields are disabled. Conditions run
 on the provider **before pagination** and survive Next/Previous. No live query
-is approximated by filtering one loaded page. Old desktops retain baseline
-repository/scope/status/text filters and explain which features need an update.
+is approximated by filtering one loaded page. Old desktops require an upgrade;
+there is no legacy query fallback.
 Search terms, filter conditions, accounts and private results stay in memory.
 
 Search, repository, status and More filters share a compact toolbar, wrapping
@@ -127,9 +132,9 @@ controls work without an update to the native bridge.
 
 ## Commit graph
 
-After choosing a repository, open Commit graph. The desktop must advertise
-`forge.history`; template updates cannot add this native feature to an older
-App. Pick a branch (default branch initially), load older commits, and select a
+After choosing a repository, open Commit graph. History endpoints and
+normalization belong to the application and use the same generic credential
+transport. Pick a branch (default branch initially), load older commits, and select a
 node to read its message and parent hashes or open it on the original provider.
 The graph uses real parent SHAs, not message/timestamp guesses. It topologically
 orders the loaded subgraph, shows merge nodes, marks loaded branch heads, and

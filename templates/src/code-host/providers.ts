@@ -152,7 +152,7 @@ const defaultTransport: Transport = (account, path, query = {}) =>
     };
   });
 let accountCache: Account[] = [];
-const metadataKey = "code-host-connections-v2";
+const metadataKey = (id: string) => "code-host-connection-v2:" + id;
 const requireBridge = () => {
   if (!myco?.credentials || !myco.storage || !myco.os)
     return failure(
@@ -171,22 +171,25 @@ export async function accounts(
   if (action === "discover") return []; // Identity discovery and selection now happen exclusively in the host dialog.
   if (action === "list") {
     const connections = await bridge.credentials!.list();
-    const saved = (await bridge.storage!.get<Account[]>(metadataKey)) || [];
-    accountCache = saved.filter((a) =>
-      connections.some(
-        (c) =>
-          c.id === a.id && c.origin === destination(a.provider, a.host).origin,
-      ),
+    const saved = await Promise.all(
+      connections.map((c) => bridge.storage!.get<Account>(metadataKey(c.id))),
+    );
+    accountCache = saved.filter(
+      (a): a is Account =>
+        !!a &&
+        connections.some(
+          (c) =>
+            c.id === a.id &&
+            c.origin === destination(a.provider, a.host).origin,
+        ),
     );
     return accountCache;
   }
   if (action === "remove") {
     const id = String(input.id || "");
     await bridge.credentials!.remove(id);
-    accountCache = (
-      (await bridge.storage!.get<Account[]>(metadataKey)) || []
-    ).filter((a) => a.id !== id);
-    await bridge.storage!.set(metadataKey, accountCache);
+    accountCache = accountCache.filter((a) => a.id !== id);
+    await bridge.storage!.remove(metadataKey(id));
     return true;
   }
   if (action !== "connect")
@@ -206,9 +209,9 @@ export async function accounts(
     name: String(input.name || host),
     source: connection.source === "token" ? "token" : "cli",
   };
-  const saved = (await bridge.storage!.get<Account[]>(metadataKey)) || [];
-  accountCache = [...saved, a];
-  await bridge.storage!.set(metadataKey, accountCache);
+  accountCache = [...accountCache, a];
+  // Store each connection separately: concurrent connects/removes must not rewrite a stale list.
+  await bridge.storage!.set(metadataKey(a.id), a);
   // A failed identity read preserves the authorized connection. The user can retry or remove it.
   const { data } = await defaultTransport(a, "/user");
   a.login = String(data.login || data.username || "");
@@ -218,7 +221,7 @@ export async function accounts(
       "The server did not return an account identity",
     );
   if (!input.name) a.name = a.login;
-  await bridge.storage!.set(metadataKey, accountCache);
+  await bridge.storage!.set(metadataKey(a.id), a);
   return a;
 }
 export const filterSupport = {
