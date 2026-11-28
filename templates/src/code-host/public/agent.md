@@ -16,7 +16,8 @@ This app requires `credentials.http`, opaque `myco.credentials` connections and
 read-only authenticated `net.fetch`. Upgrade the desktop and this application,
 then reconnect existing accounts. The old forge bridge and credential migration
 are not supported. Installing the application cannot add a missing native bridge.
-Other clients show the example and an explicit upgrade notice.
+Other clients show the example and an explicit upgrade notice. If the workspace
+server rejects the new manifest requirements, upgrade the workspace server too.
 
 ## Using the app
 
@@ -90,7 +91,9 @@ GitHub CLI sources select a specific saved user without changing the active CLI
 account; GitLab sources use the configured host identity. A manually pasted token
 is entered only in the host dialog. Connected account labels and handles persist
 in local page storage, one record per connection; repository and item data stay
-in memory. Connections from another page, profile or workspace sign-in cannot
+in memory. An interrupted delivery of a new connection can recover its local
+metadata without deleting the authorization or reading a legacy credential.
+Connections from another page, profile or workspace sign-in cannot
 be reused. Disconnect explicitly removes the local credential.
 
 ## Repository and combined filters

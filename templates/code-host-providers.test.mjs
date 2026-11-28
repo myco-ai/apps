@@ -318,6 +318,16 @@ assert.ok(
     (w) => !Array.isArray(w.value) && w.key.endsWith(":" + w.value.id),
   ),
 );
+// A timed-out delivery must not strand an already-authorized generic connection.
+await window.myco.storage.remove("code-host-connection-v2:" + created[1].id);
+const recovered = await connected.accounts("list");
+assert.equal(recovered.length, 2);
+assert.ok(storage.has("code-host-connection-v2:" + created[1].id));
+assert.equal(
+  connectionRows.size,
+  2,
+  "metadata recovery must preserve authorization",
+);
 await connected.accounts("remove", { id: created[0].id });
 assert.deepEqual(
   (await connected.accounts("list")).map((a) => a.id),

@@ -161,6 +161,32 @@ const requireBridge = () => {
     );
   return myco;
 };
+// Recover only new generic connections when a host reply or local metadata write
+// was interrupted. Legacy forge credentials are never read or migrated.
+function restoredAccount(c: CredentialConnection): Account | null {
+  const paths = new Set(c.paths.map((p) => p.path));
+  const provider: Provider | null = paths.has("/api/v4/user")
+    ? "gitlab"
+    : paths.has("/api/v1/user")
+      ? "gitea"
+      : paths.has("/api/v3/user") ||
+          (c.origin === "https://api.github.com" && paths.has("/user"))
+        ? "github"
+        : null;
+  if (!provider) return null;
+  const host =
+    provider === "github" && c.origin === "https://api.github.com"
+      ? "https://github.com"
+      : c.origin;
+  return {
+    id: c.id,
+    provider,
+    host,
+    login: "",
+    name: c.name,
+    source: c.source === "token" ? "token" : "cli",
+  };
+}
 export async function accounts(
   action: string,
   input: Record<string, unknown> = {},
@@ -172,17 +198,20 @@ export async function accounts(
   if (action === "list") {
     const connections = await bridge.credentials!.list();
     const saved = await Promise.all(
-      connections.map((c) => bridge.storage!.get<Account>(metadataKey(c.id))),
+      connections.map(async (c) => {
+        const existing = await bridge.storage!.get<Account>(metadataKey(c.id));
+        if (
+          existing &&
+          existing.id === c.id &&
+          c.origin === destination(existing.provider, existing.host).origin
+        )
+          return existing;
+        const recovered = restoredAccount(c);
+        if (recovered) await bridge.storage!.set(metadataKey(c.id), recovered);
+        return recovered;
+      }),
     );
-    accountCache = saved.filter(
-      (a): a is Account =>
-        !!a &&
-        connections.some(
-          (c) =>
-            c.id === a.id &&
-            c.origin === destination(a.provider, a.host).origin,
-        ),
-    );
+    accountCache = saved.filter((a): a is Account => !!a);
     return accountCache;
   }
   if (action === "remove") {
@@ -642,6 +671,8 @@ export async function query<T>(input: Query): Promise<T> {
     a.login = String(data.login || data.username || "");
     if (!/^[a-zA-Z0-9_.@-]{1,200}$/.test(a.login))
       return failure("invalid_response", "Invalid account identity");
+    if (a.name === a.host) a.name = a.login;
+    await requireBridge().storage!.set(metadataKey(a.id), a);
   }
   return providerQuery(a, input) as Promise<T>;
 }
