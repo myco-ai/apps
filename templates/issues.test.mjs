@@ -5,3 +5,18 @@ assert.equal(v.readViews(JSON.stringify([p])).length,1);assert(v.sameView(p,{...
 for(const raw of ['bad','null','{}',JSON.stringify([{...p,filters:null}]),JSON.stringify([{...p,layout:'script'}]),JSON.stringify([{...p,name:''}])])assert.deepEqual(v.readViews(raw),[]);
 assert.equal(v.readViews(JSON.stringify([p,p])).length,1);assert.notEqual(v.shortcutKey('pg1','a'),v.shortcutKey('pg2','a'));assert.notEqual(v.shortcutKey('pg1','a'),v.shortcutKey('pg1','b'));
 console.log('PASS saved view validation, restored scope/search/layout, order-independent filters and per-page/account keys.');
+
+const routeSource=fs.readFileSync(new URL('./src/issues/route.ts',import.meta.url),'utf8');
+const r=await import('data:text/javascript;base64,'+Buffer.from(ts.transpileModule(routeSource,{compilerOptions:{module:ts.ModuleKind.ES2022}}).outputText).toString('base64'));
+const records=[{id:'i222',data:{n:222}},{id:'release_demo',data:{n:223}},{id:'other222',data:{n:222}}];
+for(const hash of ['#i222','#MYC-222','#myc-222','#%4DYC-222'])assert.equal(r.resolveIssueRoute(hash,records,'MYC'),'i222');
+assert.equal(r.resolveIssueRoute('#MYC-223',records,'MYC'),'release_demo');
+assert.equal(r.resolveIssueRoute('#release_demo',records,'MYC'),'release_demo');
+for(const hash of ['', '#'])assert.equal(r.resolveIssueRoute(hash,records,'MYC'),null);
+for(const hash of ['#i999','#OTHER-222','#MYC-0','#MYC-9007199254740992','#i222?x=1','#%E0%A4%A','#../i222','#i222%0a','i222'])assert.throws(()=>r.resolveIssueRoute(hash,records,'MYC'));
+assert.throws(()=>r.resolveIssueRoute('#MYC-222',records.filter(x=>x.id!=='i222').concat({id:'duplicate',data:{n:222}}),'MYC'));
+assert.equal(r.issueLink('https://workspace.example/w/demo/pages/pg_demo#old','i222'),'https://workspace.example/w/demo/pages/pg_demo#i222');
+assert.equal(r.issueLink('https://workspace.example/pages/pg_demo','release_demo'),'https://workspace.example/pages/pg_demo#release_demo');
+for(const url of ['http://127.0.0.1:7788/p/private/index.html','https://workspace.example/pages/pg_demo?token=private','https://user:secret@workspace.example/pages/pg_demo','javascript:alert(1)'])assert.throws(()=>r.issueLink(url,'i222'));
+assert.throws(()=>r.issueFragment('bad/id'));
+console.log('PASS issue IDs/displayed-key aliases, malformed/missing/ambiguous routes, custom IDs and canonical public links.');

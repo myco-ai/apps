@@ -11,7 +11,7 @@ import { createPortal } from "react-dom";
 import { marked } from "marked";
 import {
   Bot, Calendar, Check, ChevronDown, ChevronRight, Columns3, Copy, FolderKanban, Inbox, LayoutList, ListTodo, Plus, Search,
-  SlidersHorizontal, Tag, Trash2, CircleDot, Users, X, Command, Clock,
+  SlidersHorizontal, Tag, Trash2, CircleDot, Users, X, Command, Clock, Link2,
 } from "lucide-react";
 import { mount, titleSaver, uid, useKit, Toast } from "../_lib/appkit";
 import {
@@ -19,6 +19,9 @@ import {
   priorityName, projects, statusName, statusOf, team, teamKey, timeAgo, type Issue, type IssueRec, type StatusId,
 } from "./model";
 import { Avatar, LabelDot, PriorityIcon, StatusIcon } from "./icons";
+import { myco } from "../_lib/myco";
+import { subscribeAppRoute } from "../_lib/page-route";
+import { issueFragment, issueLink, resolveIssueRoute } from "./route";
 
 import { NO_FILTERS, readViews, sameView, shortcutKey, type View, type Filters, type SavedView, type Snapshot } from "./views";
 
@@ -206,7 +209,11 @@ function App() {
     if (!readViews(JSON.stringify([next])).length) { setShortcutError(uiText("筛选内容过长，无法保存入口")); return; }
     if (writeViews(shortcutEditor.id ? savedViews.map(p => p.id === next.id ? next : p) : [...savedViews, next])) { setActiveShortcut(next.id); setShortcutEditor(null); kit.flash(uiText("快捷入口已保存")); }
   };
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpenState] = useState<string | null>(null);
+  const setOpen = (id: string | null) => {
+    setOpenState(id);
+    history.replaceState(history.state, "", location.pathname + location.search + (id ? issueFragment(id) : ""));
+  };
   const [focus, setFocus] = useState<string | null>(null);
   const [menu, setMenu] = useState<null | { kind: MenuKind; ids: string[]; at: Anchor }>(null);
   const [creating, setCreating] = useState<null | Partial<Issue>>(null);
@@ -218,6 +225,25 @@ function App() {
 
   const setView = (v: View) => { setActiveShortcut(""); setViewState(v); if (v.kind !== "project") store.set("view", v.kind); setFocus(null); };
   const setLayout = (l: "list" | "board") => { setLayoutState(l); store.set("layout", l); };
+
+  useEffect(() => {
+    const follow = () => {
+      const fragment = location.hash;
+      try {
+        const id = resolveIssueRoute(fragment, issues.rows, teamKey());
+        if (fragment && fragment !== "#") setView({ kind: "all" });
+        setOpen(id);
+        setFocus(id);
+      } catch {
+        setView({ kind: "all" });
+        setOpen(null);
+        setFocus(null);
+        kit.flash(uiText("找不到这个任务"));
+      }
+    };
+    follow();
+    return subscribeAppRoute(follow);
+  }, []);
 
   const applyShortcut = (p: SavedView) => {
     setView(p.view); setFilters(p.filters); setQ(p.query); setLayout(p.layout); setActiveShortcut(p.id); setOpen(null);
@@ -554,6 +580,17 @@ async function copyForAgent(id: string) {
   catch { kit.flash(uiText("没复制上")); }
 }
 
+async function copyIssueLink(id: string) {
+  try {
+    const ctx = await myco!.ready;
+    const link = issueLink(ctx.page.url || location.origin + location.pathname, id);
+    await navigator.clipboard.writeText(link);
+    kit.flash(uiText("任务链接已复制"));
+  } catch {
+    kit.flash(uiText("没能复制任务链接，请检查剪贴板权限或更新 App 后重试。"));
+  }
+}
+
 function Panel({ id, me, onClose, onMenu }: { id: string; me: string; onClose: () => void; onMenu: (k: MenuKind, at: Anchor) => void }) {
   const r = issues.get(id)!;
   const d = r.data, s = statusOf(r);
@@ -586,6 +623,7 @@ function Panel({ id, me, onClose, onMenu }: { id: string; me: string; onClose: (
         <span className="is-key">{keyOf(r)}</span>
         <span className="top-gap" />
         <button type="button" className="tool" onClick={() => void copyForAgent(id)} title={uiText("复制一段话，交给 agent 去做")}><Bot className="ico" />{uiText("交给 agent")}</button>
+        <button type="button" className="icon-btn" title={uiText("复制链接")} aria-label={uiText("复制链接")} onClick={() => void copyIssueLink(id)}><Link2 className="ico" /></button>
         <button type="button" className="icon-btn" title={uiText("复制编号")} aria-label={uiText("复制编号")} onClick={() => { void navigator.clipboard.writeText(keyOf(r)).then(() => kit.flash(uiText("已复制 {0}", keyOf(r))), () => undefined); }}><Copy className="ico" /></button>
         <button type="button" className="icon-btn" title={uiText("删除")} aria-label={uiText("删除")} onClick={remove}><Trash2 className="ico" /></button>
         <button type="button" className="icon-btn" title={uiText("关闭（Esc）")} aria-label={uiText("关闭")} onClick={onClose}><X className="ico" /></button>

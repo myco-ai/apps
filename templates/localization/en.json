@@ -4158,5 +4158,8 @@
   "数据太大，这里只保存了一部分。完整数据可以用「下载完整数据」拿到。": "The data was too large, so only part of it is kept here. Use “Download complete data” for all of it.",
   "数据太大，这里只保存了一部分。在运行它的电脑上重新运行，可以保存完整数据。": "The data was too large, so only part of it is kept here. Run it again on the computer that runs it to keep the complete data.",
   "步骤": "Steps",
-  "完整数据没能保存，这里只有一部分": "The complete data could not be saved; only part of it is kept here"
+  "完整数据没能保存，这里只有一部分": "The complete data could not be saved; only part of it is kept here",
+  "找不到这个任务": "Couldn't find this task",
+  "任务链接已复制": "Task link copied",
+  "没能复制任务链接，请检查剪贴板权限或更新 App 后重试。": "Couldn't copy the task link. Check clipboard permission or update the App and try again."
 }

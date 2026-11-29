@@ -56,3 +56,17 @@ you; do what the person who gave you the work asked.
 ## Personal filter shortcuts
 
 People can save the current scope, search, filters and list/board layout as named shortcuts. These are local browser preferences, isolated by page and account, not page data; agents cannot read or modify them through shared records. Assignee names remain ordinary shared `issues.assignee` values. Setting an assignee does not itself send an agent a task.
+
+## Direct issue links
+
+Append the record ID to the page's public URL: `https://workspace.example/pages/pg_demo#i222`.
+Use `myco page get --page <pg_id>` to obtain that public URL; never share a desktop
+iframe's local address. The matching displayed key (`#MYC-222`, or the board's
+configured prefix) is also accepted. Record IDs are preferred because they survive
+prefix changes. Imported records with custom IDs can use that exact ID as the hash.
+
+Opening a link selects the issue after the records load. A missing or invalid
+target shows “Couldn't find this task” and stays on the list. Opening, switching
+or closing issue details replaces the hash without adding browser history entries.
+The details header's Copy link button copies the full public URL with the record ID.
+Links select a view only and retain the page's ordinary access permissions.
