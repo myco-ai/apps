@@ -32,6 +32,10 @@ try {
       assert.equal(recs.get("decisions/headphones").data.note,"Draft typed while the favorite was saving");
       assert(recs.get("decisions/headphones").data.saved.includes("b"));
       assert.equal(await p.locator(".pc-note [role=alert]").count(),0);
+      console.log(`PASS pending favorite/note ordering ${iteration+1}/20`);
+    }catch(error){
+      console.error("Pending favorite/note ordering failed",{iteration:iteration+1,writes:writes.length,alerts:await p.locator(".pc-note [role=alert]").allTextContents()});
+      throw error;
     }finally{releaseWrite();await context.close();}
   }
   for(const[lang,theme,width]of[["zh","light",1400],["en","dark",1400],["zh","dark",760],["en","light",393]]){
