@@ -178,5 +178,9 @@
   "code-host": [
     "Code hosts",
     "Connect GitHub, GitLab and Gitea / Forgejo accounts to browse pull requests, issues, discussions and file changes. Credentials stay on this computer. Requires a desktop App with code-host support."
+  ],
+  "endless-train": [
+    "Endless Train",
+    "Ride a 3D train through snowy ridges, spruce forests and coastal inlets. Set the speed, switch between exterior, window and front views, and travel as far as you like by day or night."
   ]
 }

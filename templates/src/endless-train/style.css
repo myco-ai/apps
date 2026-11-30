@@ -1,0 +1,141 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --panel: rgb(251 250 248 / 93%);
+  --ink: #1f2328;
+  --muted: #535a66;
+  --line: rgb(31 35 40 / 14%);
+  --active: #23272f;
+  --on-active: #fff;
+  --hover: rgb(24 31 45 / 10%);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --panel: rgb(24 28 35 / 94%);
+    --ink: #f3f3f4;
+    --muted: #c0c3c9;
+    --line: rgb(255 255 255 / 17%);
+    --active: #f0f0f1;
+    --on-active: #25272d;
+    --hover: rgb(255 255 255 / 14%);
+  }
+}
+* { box-sizing: border-box; }
+html, body, #root { width: 100%; height: 100%; margin: 0; }
+.ride {
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  background: linear-gradient(160deg, #203142, #506b79 62%, #273b44);
+}
+.ride-canvas { display: block; width: 100%; height: 100%; }
+.ride-window {
+  position: absolute;
+  pointer-events: none;
+  inset: 4%;
+  border: clamp(7px, 1.5vw, 18px) solid #514b46;
+  border-radius: clamp(25px, 5vw, 65px);
+  box-shadow: 0 0 0 10vw #312e2c, inset 0 0 22px rgb(12 24 38 / 46%);
+}
+.ride-header, .ride-footer {
+  position: absolute;
+  inset-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+.ride-header { top: max(12px, env(safe-area-inset-top)); }
+.ride-footer { bottom: max(12px, env(safe-area-inset-bottom)); align-items: center; flex-wrap: wrap; }
+.ride-panel {
+  pointer-events: auto;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 2px 10px rgb(14 22 34 / 14%);
+}
+.ride-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 13px;
+}
+.ride-title h1 { font-size: 15px; line-height: 1.2; margin: 0; font-weight: 680; }
+.ride-title p { font-size: 12px; line-height: 1.3; margin: 4px 0 0; color: var(--muted); }
+.ride-actions, .ride-views, .ride-drive, .ride-distance {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  gap: 3px;
+}
+.ride button:not(.ride-return) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  color: inherit;
+  cursor: pointer;
+  background: transparent;
+}
+.ride button:hover { background: var(--hover); }
+.ride button[aria-pressed="true"] { background: var(--active); color: var(--on-active); }
+.ride button:focus-visible, .ride input:focus-visible { outline: 2px solid #648be3; outline-offset: -2px; }
+.ride-slider { display: flex; padding: 0 4px; }
+.ride-slider input { width: clamp(86px, 12vw, 164px); margin: 0; accent-color: var(--active); cursor: pointer; }
+.ride-speed, .ride-distance {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  padding: 0 7px;
+  min-width: 67px;
+  white-space: nowrap;
+}
+.ride-distance { padding: 12px; }
+.ride-speed span, .ride-distance span { font-size: 11px; color: var(--muted); }
+.ride-return {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right));
+  top: max(12px, env(safe-area-inset-top));
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 43px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ride-message {
+  position: absolute;
+  top: 42%;
+  inset-inline: 20px;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: calc(100% - 40px);
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--panel);
+}
+.ride-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 520px) {
+  .ride-footer { justify-content: flex-start; }
+  .ride-views { order: -1; }
+  .ride-distance { margin-inline-start: auto; }
+  .ride-slider input { width: clamp(82px, 27vw, 140px); }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "myco/endless-train",
+  "name": "无尽列车",
+  "version": "1.0.0",
+  "kind": "custom",
+  "category": "game",
+  "icon": "icon.svg",
+  "description": "搭乘穿行雪岭、针叶林和海湾的 3D 列车。调整车速，切换车窗、车头与外景视角，白天或夜里都可以一路坐下去。",
+  "data": {},
+  "requires": { "hub": "0.20.7" }
+}

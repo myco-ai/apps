@@ -129,6 +129,16 @@
       "description": "像飞书文档一样一起写：「/」插入标题、列表、待办、表格、代码块，选中文字改格式，拖动调整段落；每段单独保存，导出 Markdown 和网页。"
     }
   },
+  "myco/endless-train": {
+    "en": {
+      "name": "Endless Train",
+      "description": "Ride a 3D train through snowy ridges, spruce forests and coastal inlets. Set the speed, switch between exterior, window and front views, and travel as far as you like by day or night."
+    },
+    "zh": {
+      "name": "无尽列车",
+      "description": "搭乘穿行雪岭、针叶林和海湾的 3D 列车。调整车速，切换车窗、车头与外景视角，白天或夜里都可以一路坐下去。"
+    }
+  },
   "myco/gomoku": {
     "en": {
       "name": "Gomoku",
