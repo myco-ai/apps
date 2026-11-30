@@ -6,6 +6,34 @@ import { startFixture } from "./price-compare-fixture.mjs";
 const out=process.env.PRICE_COMPARE_SHOTS||"artifacts";fs.mkdirSync(out,{recursive:true});
 const f=await startFixture(),{browser,server,reset,recs,writes,write,base}=f;
 try {
+  // Hold the favorite write until the user has typed a note. Optimistic
+  // aria-pressed is not proof that the shared decision version is committed.
+  for(let iteration=0;iteration<20;iteration++){
+    reset();const context=await browser.newContext(),p=await context.newPage();
+    p.setDefaultTimeout(10000);
+    let releaseWrite,startedWrite;
+    const held=new Promise(r=>{releaseWrite=r}),started=new Promise(r=>{startedWrite=r});
+    let first=true;
+    await p.route("**/data",async route=>{
+      const request=route.request();
+      if(first&&request.method()==="POST"&&request.postDataJSON()?.c==="decisions"){
+        first=false;startedWrite();await held;
+      }
+      await route.continue();
+    });
+    try{
+      await p.goto(base+"?myco_lang=en");await p.locator(".pc-offer").nth(3).waitFor();
+      await p.locator('[data-offer="b"]').getByRole("button",{name:"Save offer",exact:true}).click();
+      await started;
+      await p.getByLabel("Buying notes").fill("Draft typed while the favorite was saving");
+      releaseWrite();
+      await p.getByRole("button",{name:"Save notes",exact:true}).click();
+      await p.waitForFunction(()=>!document.querySelector('.pc-note .btn'));
+      assert.equal(recs.get("decisions/headphones").data.note,"Draft typed while the favorite was saving");
+      assert(recs.get("decisions/headphones").data.saved.includes("b"));
+      assert.equal(await p.locator(".pc-note [role=alert]").count(),0);
+    }finally{releaseWrite();await context.close();}
+  }
   for(const[lang,theme,width]of[["zh","light",1400],["en","dark",1400],["zh","dark",760],["en","light",393]]){
     reset();const context=await browser.newContext({viewport:{width,height:1000},colorScheme:theme,isMobile:width===393,hasTouch:width===393}),p=await context.newPage(),errors=[];
     p.on("pageerror",e=>errors.push(e.message));p.setDefaultTimeout(10000);const L=(zh,en)=>lang==="zh"?zh:en;
