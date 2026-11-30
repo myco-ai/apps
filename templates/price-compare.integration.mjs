@@ -26,7 +26,7 @@ try{
   let snapshot=await write("comparisons",id,data);
   const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));await page.goto(`http://127.0.0.1:${server.address().port}/?myco_lang=en#compare?id=${id}`);
   await page.locator(".pc-best[data-offer=a]").waitFor();await page.locator('[data-offer=a]').getByRole("button",{name:"Save offer",exact:true}).click();
-  await page.waitForFunction(()=>document.querySelector('[data-offer=a] button[aria-pressed=true]'));await page.getByLabel("Buying notes").fill("Keep user decisions across refresh");await page.getByRole("button",{name:"Save notes",exact:true}).click();await page.waitForFunction(()=>!document.querySelector('.pc-note .btn'));
+  await page.waitForFunction(()=>{const b=document.querySelector('[data-offer=a] button[aria-pressed=true]');return b&&!b.disabled;});await page.getByLabel("Buying notes").fill("Keep user decisions across refresh");await page.getByRole("button",{name:"Save notes",exact:true}).click();await page.waitForFunction(()=>!document.querySelector('.pc-note .btn'));
   const decision=(await api("/data?collection=decisions")).records[0];assert(decision.data.saved.includes("a"));assert.equal(decision.data.note,"Keep user decisions across refresh");
   snapshot=await write("comparisons",id,{...data,title:"Agent refreshed via real Hub",offers:data.offers.map(o=>({...o,eligibility:"conditional"}))},snapshot.version);
   await page.getByRole("heading",{name:"Agent refreshed via real Hub"}).waitFor();await page.waitForFunction(()=>!document.querySelector('.pc-best'));

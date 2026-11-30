@@ -2,7 +2,7 @@
 // are separate from the research, so a refresh cannot erase a person's choices.
 import "../_lib/sheet.css";
 import "./price-compare.css";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDownUp, ArrowUpRight, Bookmark, Check, Clock3, Copy, Download, ExternalLink, Search, ShieldCheck, ShoppingBag, Sparkles, X } from "lucide-react";
 import { mount, Toast, useKit } from "../_lib/appkit";
 import { myco, save } from "../_lib/myco";
@@ -51,7 +51,14 @@ function Request({ current, id, close }: { current?: Comparison; id?: string; cl
 function Note({ id }: { id: string }) {
   const row = decisions.get(id), note = typeof row?.data.note === "string" ? row.data.note : "";
   const [draft, setDraft] = useState(note), [version, setVersion] = useState(row?.version || 0), [dirty, setDirty] = useState(false), [error, setError] = useState("");
-  useEffect(() => { if (!dirty) { setDraft(note); setVersion(row?.version || 0); } }, [note, row?.version, dirty]);
+  const baselineNote = useRef(note);
+  useLayoutEffect(() => {
+    if (!dirty) { setDraft(note); baselineNote.current = note; }
+    // A favorite changes this same record's version without changing its note.
+    // Rebase that version before enabling Save, while retaining a stale base
+    // when another person has changed the note text under an edited draft.
+    if (!dirty || note === baselineNote.current) setVersion(row?.version || 0);
+  }, [note, row?.version, dirty]);
   return <section className="pc-note"><header><h2>{uiText("我的购买考虑")}</h2><span className="pc-muted">{uiText("与这个页面的成员共享")}</span></header><textarea aria-label={uiText("购买笔记")} maxLength={4000} placeholder={uiText("记录你在意的售后、颜色和购买时机…")} value={draft} onChange={e => { setDraft(e.target.value); setDirty(true); }} />
     {error && <p className="pc-error" role="alert">{error}<button className="tool" onClick={() => { setDraft(note); setDirty(false); setError(""); }}>{uiText("重新载入")}</button></p>}
     {dirty && <button className="btn" disabled={!!kit.pending} onClick={() => { void kit.track(saveNote(id, draft, version)).then(result => { if (result) { setDirty(false); setError(""); } else setError(uiText("笔记未保存。若有其他人修改，请重新载入再编辑。")); }); }}>{uiText("保存笔记")}</button>}
