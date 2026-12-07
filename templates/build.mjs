@@ -2,6 +2,7 @@
 // (its page, bundled; its public/ files: myco.json, agent.md, sample.json).
 // Release archives are built from source; generated files are never committed.
 import { build } from "vite";
+import { build as esbuild } from "esbuild";
 import react from "@vitejs/plugin-react";
 import appThemeCSS from "./theme-css.mjs";
 import { readdirSync, existsSync, cpSync, mkdirSync } from "node:fs";
@@ -58,6 +59,14 @@ for (const name of readdirSync(path.join(here, "src"))) {
     mkdirSync(pdf, { recursive: true });
     for (const dir of ["cmaps", "standard_fonts", "wasm", "iccs"]) cpSync(path.join(here, "node_modules", "pdfjs-dist", dir), path.join(pdf, dir), { recursive: true });
     cpSync(path.join(here, "node_modules", "pdfjs-dist", "LICENSE"), path.join(pdf, "LICENSE"));
+  }
+  if (name === "read-later") {
+    // Agents' tools: the page's own extractor for any browser (an agent's
+    // signed-in one included) and the address rule for Node scripts.
+    const tools = path.join(here, "..", "dist", "official", name, "tools");
+    const common = { bundle: true, minify: false, legalComments: "none", target: "es2020", logLevel: "warning" };
+    await esbuild({ ...common, entryPoints: [path.join(root, "extract.ts")], outfile: path.join(tools, "extract.js"), format: "iife", globalName: "readLaterExtract" });
+    await esbuild({ ...common, entryPoints: [path.join(root, "url.ts")], outfile: path.join(tools, "lib.mjs"), format: "esm", platform: "node" });
   }
   console.log(`built ${name}`);
 }
