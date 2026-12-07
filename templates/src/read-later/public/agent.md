@@ -70,6 +70,13 @@ or in a shell: `printf %s 'example.com/a/b' | sha1sum | cut -c1-10`.
 
 ## When someone says 稍后读 / "read later" with a link
 
+Newer CLIs do steps 1–3 in one command (it finds or makes their page, keeps
+one entry per address, and hands it to the page's agent):
+
+    myco page read-later --url 'https://example.com/post' --source chat [--title …] [--note …] [--tag …]
+
+Then process it (below). Otherwise, by hand:
+
 1. Work out the id. `myco page data get --page <pg> --collection articles --id <id>`.
 2. Already there: if its `status` is `archive`, put it back whole with
    `status` `inbox` (`--if-version`); otherwise leave it. Say it was saved
@@ -88,8 +95,12 @@ asks again):
 
     myco page data list --page <pg> --collection articles --where process:in:queued,failed --fields url,title,process,process_note
 
-The page also sends you a task when someone presses 请 agent 处理, and you
-can follow it as it changes: `myco page data watch --page <pg>`.
+The page also sends you a task when someone presses 请 agent 处理, and newer
+hubs send the page's handling agent (set by the person in the page, or
+`myco page set --page <pg> --handler <agent>`) a task for each link saved
+from a share sheet, a browser or the CLI. A task names one record: process
+it, then anything else still `queued`. You can also follow the page as it
+changes: `myco page data watch --page <pg>`.
 
 For each entry:
 
