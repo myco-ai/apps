@@ -178,6 +178,8 @@ const plans = {
   base: [null, async (p) => { await p.locator("text=看板").first().click(); await wait(p, 600); }],
   issues: [async (p) => { await p.locator(".is-row").nth(5).click(); await wait(p, 500); }, async (p) => { await p.keyboard.press("Escape"); await p.click('button[title="看板"]'); await wait(p, 500); }],
   notes: [null, async (p) => { await p.locator('.nt-kid:has-text("演示准备")').click(); await wait(p, 700); }],
+  // 稍后读: the inbox with tonight's three, then an article in the reader with its summary
+  "read-later": [null, async (p) => { await p.locator(".rl-row", { hasText: "慢下来的城市" }).click(); await p.locator(".rd-body p").first().waitFor(); await wait(p, 500); }],
   // 空间清理: a made-up Mac (shots-os.js): the disks, then the map with two things to clean
   disk: { os: true, steps: [null, async (p) => {
     await p.locator(".dk-disk .btn-primary").first().click();

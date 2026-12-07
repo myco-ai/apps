@@ -1,0 +1,80 @@
+{
+  "id": "myco/read-later",
+  "name": "稍后读",
+  "version": "1.0.0",
+  "kind": "custom",
+  "category": "tools",
+  "icon": "icon.svg",
+  "description": "把想读的链接存下来，晚点安静地读：收件箱、稍后读、归档、收藏和标签，干净的阅读视图记住读到哪，五色划线和笔记可导出 Markdown。手机分享、浏览器或对 agent 说「稍后读」都能存进来；agent 用你登录过的浏览器取正文、写摘要、推荐标签，每天替你挑今晚读的 3 篇。",
+  "permissions": ["download", "send"],
+  "os": ["network"],
+  "data": {
+    "articles": {
+      "fields": {
+        "url": "url",
+        "title": "text",
+        "site": "text",
+        "author": "text",
+        "published": "text",
+        "lang": "text",
+        "excerpt": "text",
+        "cover": "text",
+        "thumb": "text",
+        "icon": "text",
+        "status": "select",
+        "favorite": "bool",
+        "tags": "multi",
+        "note": "text",
+        "progress": "number",
+        "opened_at": "datetime",
+        "read_at": "datetime",
+        "words": "number",
+        "minutes": "number",
+        "summary": "markdown",
+        "why": "text",
+        "suggested_tags": "multi",
+        "process": "text",
+        "process_note": "text",
+        "processed_by": "text",
+        "processed_at": "datetime",
+        "source": "text",
+        "added_by": "person",
+        "added_at": "datetime"
+      }
+    },
+    "texts": {
+      "fields": {
+        "article": "text",
+        "part": "number",
+        "content": "markdown"
+      }
+    },
+    "highlights": {
+      "fields": {
+        "article": "text",
+        "text": "text",
+        "color": "select",
+        "note": "text",
+        "start": "number",
+        "end": "number",
+        "prefix": "text",
+        "suffix": "text",
+        "by": "person",
+        "created": "datetime"
+      }
+    },
+    "digests": {
+      "fields": {
+        "kind": "select",
+        "date": "date",
+        "items": "json",
+        "note": "text",
+        "by": "text",
+        "created": "datetime"
+      }
+    }
+  },
+  "requires": {
+    "hub": "0.22.1"
+  }
+}
