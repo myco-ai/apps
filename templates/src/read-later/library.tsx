@@ -157,7 +157,7 @@ export function Row({ a, selected, focused, selecting, showStatus, onOpen, onSel
       </button>
       <span className="rl-row-mark"><SiteMark a={d} size={20} /></span>
       <div className="rl-row-main">
-        <div className="rl-row-title">{d.favorite && <Star className="ico rl-star" aria-label={uiText("已收藏")} />}<span>{titleOf(d)}</span></div>
+        <div className="rl-row-title">{d.favorite && <Star className="ico rl-star" aria-label={uiText("已收藏的文章")} />}<span>{titleOf(d)}</span></div>
         {line && <div className="rl-row-line">{line}</div>}
         <Meta a={a} showStatus={showStatus} />
       </div>

@@ -3301,7 +3301,7 @@
   "搜索商品、店铺或规格": "Search products, shops or specifications",
   "筛选平台": "Filter platforms",
   "全部平台": "All platforms",
-  "已收藏": "Favorited",
+  "已收藏": "Saved",
   "报价排序": "Sort offers",
   "可比价格优先": "Comparable prices first",
   "最近查询优先": "Recently checked first",
@@ -4409,5 +4409,6 @@
   "打开阅读": "Read",
   "选择多篇": "Select several",
   "导出范围": "Scope",
-  "从上次读到的 {0}% 继续": "Continuing from {0}%"
+  "从上次读到的 {0}% 继续": "Continuing from {0}%",
+  "已收藏的文章": "Favorited"
 }
