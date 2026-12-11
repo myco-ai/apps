@@ -186,5 +186,9 @@
   "read-later": [
     "Read later",
     "Save links and read them later in peace: inbox, later, archive, favourites and tags, a clean reading view that remembers your place, highlights in five colours with notes and Markdown export. Save from a phone's share sheet, a browser, or by telling an agent; agents fetch pages with your signed-in browser, write summaries, suggest tags and pick tonight's three."
+  ],
+  "subscriptions": [
+    "Subscriptions",
+    "Track SaaS and everyday subscriptions by hand: prices, renewal dates and trial deadlines, with annualized costs separated by currency. Work with agents to organize the list. No charges or provider cancellations are performed."
   ]
 }
