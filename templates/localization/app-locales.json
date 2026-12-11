@@ -139,6 +139,16 @@
       "description": "搭乘穿行雪岭、针叶林和海湾的 3D 列车。调整车速，切换车窗、车头与外景视角，白天或夜里都可以一路坐下去。"
     }
   },
+  "myco/flashcards": {
+    "en": {
+      "name": "Flashcards",
+      "description": "Turn vocabulary and explanations into knowledge you can recall: decks, words with phonetics, meanings and examples, SM-2 spaced review, daily learning goals, and local system speech. Import CSV or Anki text and export JSON backups. Cards are collaborative; personal learning progress stays on this device."
+    },
+    "zh": {
+      "name": "记忆卡",
+      "description": "把单词和讲解变成可以记住的卡片：卡组、单词／音标／释义／例句、SM-2间隔复习、每日新词与复习目标、设备本地语音朗读；导入CSV和Anki文本，导出JSON备份。卡片可协作，个人学习进度只保存在当前设备。"
+    }
+  },
   "myco/focus": {
     "en": {
       "name": "Focus timer",

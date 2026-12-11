@@ -194,5 +194,9 @@
   "focus": [
     "Focus timer",
     "Set a timer for a task, pause when interrupted, and pick up after closing the page. Review focus time and sessions by day and leave short notes. Records stay on this device."
+  ],
+  "flashcards": [
+    "Flashcards",
+    "Turn vocabulary and explanations into knowledge you can recall: decks, words with phonetics, meanings and examples, SM-2 spaced review, daily learning goals, and local system speech. Import CSV or Anki text and export JSON backups. Cards are collaborative; personal learning progress stays on this device."
   ]
 }
