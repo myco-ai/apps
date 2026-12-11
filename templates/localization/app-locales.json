@@ -69,6 +69,16 @@
       "description": "Connect GitHub, GitLab and Gitea / Forgejo accounts to browse pull requests, issues, discussions and file changes. Credentials stay on this computer. Requires a desktop App with code-host support."
     }
   },
+  "myco/code-quest": {
+    "en": {
+      "name": "Code Quest",
+      "description": "Guide a grid rover to a beacon with sequences, bounded loops and conditions. Step through a program, design levels, keep local progress, or ask an agent for a challenge with layered hints."
+    },
+    "zh": {
+      "name": "编程闯关",
+      "description": "用顺序指令、有限循环和条件让网格机器人到达信标。单步调试、设计关卡、记录本机进度，也可请 Agent 生成关卡和分层提示。"
+    }
+  },
   "myco/dashboards": {
     "en": {
       "name": "Dashboards",
@@ -167,6 +177,16 @@
     "zh": {
       "name": "五子棋",
       "description": "和同事或 agent 下一局五子棋：谁执黑谁执白随便坐，网页管轮次、判输赢，能悔棋、认输、再来一局。"
+    }
+  },
+  "myco/graph-math": {
+    "en": {
+      "name": "Function plotter",
+      "description": "Plot a function, move its parameter sliders, zoom and pan, and inspect a table of values. Save plots locally, export a PNG, or ask an agent for a guided experiment."
+    },
+    "zh": {
+      "name": "函数画板",
+      "description": "绘制单变量函数，拖动参数滑杆、缩放和平移坐标系，查看数值表。保存本机画板、导出 PNG，或请 Agent 设计实验并讲解。"
     }
   },
   "myco/habit": {

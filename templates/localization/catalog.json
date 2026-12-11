@@ -206,5 +206,13 @@
   "metronome": [
     "Rhythm Practice",
     "Practice with tempo, meter, accents and multi-stage presets. Foreground Web Audio clicks, visual beats and local volume control; agents can create practice plans. Playback stops when the window loses focus or the page goes into the background."
+  ],
+  "graph-math": [
+    "Function plotter",
+    "Plot a function, move its parameter sliders, zoom and pan, and inspect a table of values. Save plots locally, export a PNG, or ask an agent for a guided experiment."
+  ],
+  "code-quest": [
+    "Code Quest",
+    "Guide a grid rover to a beacon with sequences, bounded loops and conditions. Step through a program, design levels, keep local progress, or ask an agent for a challenge with layered hints."
   ]
 }
