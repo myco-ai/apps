@@ -83,9 +83,11 @@ try {
     await button(page, "应用更改").click();
     await page.waitForFunction(() => window.__rows["scene-garden"].data.objects.find(n => n.id === "body").name === "Keep this draft");
     await button(page, "导出场景 JSON").click();
+    await page.waitForFunction(()=>window.__downloads.at(-1)?.name==="scene.json");
     const exported = await page.evaluate(() => JSON.parse(window.__downloads.at(-1).text));
     assert.equal(exported.format, "myco-scene-3d");
     await button(page, "导出当前视图 PNG").click();
+    await page.waitForFunction(()=>window.__downloads.at(-1)?.name==="scene.png" && window.__lastBlob instanceof Blob);
     assert((await page.evaluate(() => window.__downloads.at(-1).size)) > 1000);
     const colors=await page.evaluate(async()=>{const bmp=await createImageBitmap(window.__lastBlob),canvas=document.createElement("canvas");canvas.width=bmp.width;canvas.height=bmp.height;const context=canvas.getContext("2d");context.drawImage(bmp,0,0);bmp.close();const {data}=context.getImageData(0,0,canvas.width,canvas.height),colors=new Set();for(let y=0;y<canvas.height;y+=30)for(let x=0;x<canvas.width;x+=30){const i=(y*canvas.width+x)*4;colors.add(data[i]+","+data[i+1]+","+data[i+2])}return colors.size});
     assert(colors>10,"PNG export contains non-uniform scene pixels, not only an empty background");
@@ -162,10 +164,11 @@ try {
   }
   {
     // A self-contained, original triangle fixture; the file is never persisted.
-    const makeGLB = (external = false) => {
+    const makeGLB = (external = false, invalidName = false, outsize = false) => {
       const json = {asset:{version:"2.0"},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0}],meshes:[{primitives:[{attributes:{POSITION:0}}]}],buffers:[{byteLength:36,...(external?{uri:"https://assets.example/model.bin"}:{})}],bufferViews:[{buffer:0,byteLength:36}],accessors:[{bufferView:0,componentType:5126,count:3,type:"VEC3",min:[0,0,0],max:[1,1,0]}]};
+      if(invalidName)json.nodes[0].name={invalid:true};
       const text=Buffer.from(JSON.stringify(json)), padded=Buffer.alloc(Math.ceil(text.length/4)*4,32);text.copy(padded);
-      const bin=Buffer.from(new Float32Array([0,0,0,1,0,0,0,1,0]).buffer), result=Buffer.alloc(28+padded.length+bin.length);
+      const bin=Buffer.from(new Float32Array([0,0,0,outsize?20000:1,0,0,0,outsize?20000:1,0]).buffer), result=Buffer.alloc(28+padded.length+bin.length);
       result.writeUInt32LE(0x46546c67,0);result.writeUInt32LE(2,4);result.writeUInt32LE(result.length,8);result.writeUInt32LE(padded.length,12);result.writeUInt32LE(0x4e4f534a,16);padded.copy(result,20);result.writeUInt32LE(bin.length,20+padded.length);result.writeUInt32LE(0x004e4942,24+padded.length);bin.copy(result,28+padded.length);return result;
     };
     const {page,ctx}=await open(); const before=await page.evaluate(()=>JSON.stringify(window.__rows));
@@ -195,6 +198,11 @@ try {
     await page.locator('input[accept=".glb"]').setInputFiles({name:"external.glb",mimeType:"model/gltf-binary",buffer:makeGLB(true)});
     await page.getByText("此 GLB 含不支持的内容：仅接受无贴图、无扩展的自包含静态模型",{exact:true}).waitFor();
     assert.equal(await page.evaluate(()=>JSON.stringify(window.__rows)),before);assert.equal(await button(page,"退出预览").count(),0);
+    await page.locator('input[accept=".glb"]').setInputFiles({name:"invalid.glb",mimeType:"model/gltf-binary",buffer:makeGLB(false,true)});
+    await page.getByText("文件无效或不在支持范围内",{exact:true}).waitFor();
+    await page.locator('input[accept=".glb"]').setInputFiles({name:"false-bounds.glb",mimeType:"model/gltf-binary",buffer:makeGLB(false,false,true)});
+    await page.getByText("模型超过预览限制：8 MiB、128 节点、64 绘制批次、5 万三角面",{exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>JSON.stringify(window.__rows)),before);
     await page.locator('input[accept=".json"]').setInputFiles({name:"copy.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({format:"myco-scene-3d",version:1,scene:samples.zh.scenes[0]&&(({id,...data})=>data)(samples.zh.scenes[0])}))});
     await page.waitForFunction(()=>Object.keys(window.__rows).length===3);
     await ctx.close();

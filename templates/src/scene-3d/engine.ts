@@ -173,7 +173,9 @@ export class SceneEngine {
     inspectGLB(buffer);
     const generation = ++this.importGeneration;
     const manager = new THREE.LoadingManager(); manager.setURLModifier(() => { throw Error("unsupported_glb"); });
-    const loaded = await new GLTFLoader(manager).parseAsync(buffer, "");
+    let loaded;
+    try { loaded = await new GLTFLoader(manager).parseAsync(buffer, ""); }
+    catch { throw Error("invalid_glb"); }
     try {
       loaded.scene.traverse(object => {
         const mesh = object as THREE.Mesh;
@@ -187,6 +189,9 @@ export class SceneEngine {
         }
         const indices = mesh.geometry.getIndex();
         if (indices) for (let i = 0; i < indices.count; i++) if (indices.getX(i) >= positions.count) throw Error("invalid_glb");
+        // Bounds supplied by a file are hints. Admission and camera fitting
+        // must use the actual decoded vertices, including for shared geometry.
+        mesh.geometry.computeBoundingBox(); mesh.geometry.computeBoundingSphere();
       });
       const bounds = new THREE.Box3().setFromObject(loaded.scene), size = bounds.getSize(new THREE.Vector3()).length();
       if (size <= 0) throw Error("empty_glb");

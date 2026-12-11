@@ -45,6 +45,7 @@ for (const f of [
   j => { j.nodes.push({ mesh: 0 }); },
   j => { j.nodes[0].skin = 0; },
   j => { j.bufferViews[0].byteLength = 1000000; },
+  j => { j.meshes[0].primitives[0].material = 9; },
   j => { j.accessors[0].count = 100000000; },
   j => { j.accessors[0].sparse = { count: 1 }; },
   j => { j.meshes[0].primitives[0].mode = 0; },
@@ -52,6 +53,10 @@ for (const f of [
   j => { j.animations = [{}]; },
   j => { j.scenes.push({ nodes: [0] }); },
 ]) assert.throws(() => inspectGLB(mutate(f)));
+// These offsets fit inside their buffers; rejection must come from alignment.
+for (const change of [j => { j.bufferViews[0].byteOffset = 1; j.bufferViews[0].byteLength = 36; }, j => { j.accessors[0].byteOffset = 1; }]) {
+  assert.throws(() => inspectGLB(glb(j => { change(j); return j; }, new ArrayBuffer(40))), /invalid_glb/);
+}
 assert.throws(() => inspectGLB(new ArrayBuffer(8 * 1024 * 1024 + 1)), /glb_limit/);
 const truncated = glb().slice(0, -4); assert.throws(() => inspectGLB(truncated));
 console.log("PASS scene whitelist, limits, geometry budget, hierarchy, exports, collaborator-safe history and restricted GLB bounds");
