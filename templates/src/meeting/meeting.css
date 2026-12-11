@@ -19,6 +19,17 @@
 
 .mt-app { flex-direction: row; }
 
+/* In-page confirmations: modal focus containment, neutral chrome and explicit cancellation. */
+.mt-confirm { padding:0;border:0;border-radius:12px;width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--bg);color:var(--fg);box-shadow:0 12px 48px #0003; }
+.mt-confirm::backdrop { background:#0005; }
+.mt-confirm-head { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 8px; }
+.mt-confirm h2 { margin:0;font-size:14px;font-weight:600; }
+.mt-confirm>p { margin:0;padding:8px 20px 18px;font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere; }
+.mt-confirm .mt-confirm-error { color:var(--red); }
+.mt-confirm-foot { display:flex;justify-content:flex-end;gap:8px;background:var(--bg2);padding:12px 20px; }
+.mt-confirm .mt-confirm-danger { color:var(--red); }
+.mt-confirm button:focus-visible { outline:2px solid var(--fg);outline-offset:2px; }
+
 /* the meetings */
 .mt-side { display: flex; flex-direction: column; width: 232px; flex: none; background: var(--side); }
 .mt-side-head { display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 10px 0 16px; flex: none; }

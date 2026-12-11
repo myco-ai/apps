@@ -28,6 +28,7 @@ import {
   speech, startRecording, stopRecording, stopTranscribing, transcribe, transcribing, useEngine, splitVoices, splitting, askForNotes, canAsk,
 } from "./engine";
 import { Player } from "./player";
+import { MeetingConfirm } from "./confirm";
 
 // Recording, transcribing and playing need an App that has them (audio.*,
 // speech.*, mediaURL: myco after 0.21.7); in an older one, or outside the
@@ -365,6 +366,7 @@ function MeetingView({ id, host, onDeleted }: { id: string; host: string; onDele
   const [editing, setEditing] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [ctx, setCtx] = useState<{ sid: string; x: number; y: number } | null>(null);
+  const [confirmation, setConfirmation] = useState<{ kind: "delete" | "transcribe"; version: number; title: string; segments: { id: string; version: number }[] } | null>(null);
   const body = useRef<HTMLDivElement>(null);
   const searchBox = useRef<HTMLInputElement>(null);
   const tx = transcribing?.meeting === id ? transcribing : null;
@@ -398,6 +400,7 @@ function MeetingView({ id, host, onDeleted }: { id: string; host: string; onDele
   // keys: space, ← →, ⇧← ⇧→, ⌘F
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (document.querySelector(".mt-confirm[open]")) return;
       const el = e.target as HTMLElement;
       const typing = el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f") { e.preventDefault(); setSearching(true); setTimeout(() => searchBox.current?.select(), 0); return; }
@@ -438,15 +441,37 @@ function MeetingView({ id, host, onDeleted }: { id: string; host: string; onDele
     const r = await save(`${name}.${kind}`, out, kind === "md" ? "text/markdown" : "text/plain").catch((e: Error) => { kit.flash(e.message); return null; });
     if (r) kit.flash(uiText("已存到 {0}", r.path));
   };
-  const remove = async () => {
+  const requestConfirmation = (kind: "delete" | "transcribe") => {
     setMenu(null);
-    if (!window.confirm(uiText("删除「{0}」和它的文字稿？{1}", m.title || "会议", here ? "录音会移进废纸篓。" : ""))) return;
-    stopTranscribing();
-    for (const s of segs) await segments.remove(s.id).catch(() => undefined);
-    await meetings.remove(id).catch(() => undefined);
-    if (here && m.dir) await os().fs.trash({ path: m.dir }).catch(() => undefined);
-    kit.emit();
-    onDeleted();
+    const current = meetings.get(id);
+    if (!current || !kit.canEdit) return;
+    setConfirmation({ kind, version: current.version, title: current.data.title || uiText("会议记录"), segments: segmentsOf(id).map(r => ({ id: r.id, version: r.version })) });
+  };
+  const confirmAction = async () => {
+    const request = confirmation, current = meetings.get(id);
+    if (!request || !kit.canEdit) throw Error(uiText("此页面只读，不能删除或重新转写。"));
+    const latest = segmentsOf(id);
+    if (!current || current.version !== request.version || latest.length !== request.segments.length || latest.some(r => !request.segments.some(s => s.id === r.id && s.version === r.version))) throw Error(uiText("会议内容刚被修改，请关闭确认框并重新检查。"));
+    if (request.kind === "transcribe") { void transcribe(id).catch(e => kit.flash((e as Error).message)); return; }
+    if (transcribing?.meeting === id) stopTranscribing();
+    player?.pause();
+    let removed = 0;
+    try {
+      for (const row of request.segments) {
+        await myco!.data.remove("segments", row.id, { ifVersion: row.version });
+        const at = segments.rows.findIndex(r => r.id === row.id && r.version === row.version);
+        if (at >= 0) segments.rows.splice(at, 1);
+        removed++; kit.emit();
+      }
+      await myco!.data.remove("meetings", id, { ifVersion: request.version });
+      const at = meetings.rows.findIndex(r => r.id === id && r.version === request.version);
+      if (at >= 0) meetings.rows.splice(at, 1);
+    } catch (e) { throw Error(uiText("删除未完成（已删除{0}段文字）：{1}。请核对页面后再试。", removed, (e as Error).message)); }
+    if (here && host && m.computer === host && m.dir) {
+      try { await os().fs.trash({ path: m.dir }); }
+      catch (e) { kit.flash(uiText("文字稿已删除，但录音仍在{0}：{1}", m.dir, (e as Error).message)); }
+    }
+    kit.emit(); onDeleted();
   };
 
   return (
@@ -507,15 +532,14 @@ function MeetingView({ id, host, onDeleted }: { id: string; host: string; onDele
               {here && (m.files?.them || m.files?.me) && segs.length > 0 && (speech?.diarize
                 ? <button type="button" className="menu-item" disabled={!!tx || !!splitting} onClick={(e) => { const r = rectOf(e.currentTarget); setMenu(null); setSplit(r); }}><Users className="ico" />{uiText("重新分说话人")}</button>
                 : speech?.ready && <button type="button" className="menu-item" onClick={() => { setMenu(null); void installSpeech(); kit.flash(uiText("正在下载分说话人的模型（约 35 MB）")); }}><Users className="ico" />{uiText("分说话人（先下载 35 MB）")}</button>)}
-              {here && <button type="button" className="menu-item" disabled={!!tx} onClick={() => { setMenu(null); if (!segs.length || window.confirm(uiText("重新转写会换掉现在的文字稿，包括改过的字。"))) void transcribe(id); }}><RefreshCw className="ico" />{uiText("重新转写")}</button>}
+              {here && <button type="button" className="menu-item" disabled={!!tx || !kit.canEdit} onClick={() => { if (segs.length) requestConfirmation("transcribe"); else { setMenu(null); void transcribe(id).catch(e => kit.flash((e as Error).message)); } }}><RefreshCw className="ico" />{uiText("重新转写")}</button>}
               <div className="menu-sep" />
-              <button type="button" className="menu-item is-danger" onClick={() => void remove()}><Trash2 className="ico" />{uiText("删除")}</button>
+              <button type="button" className="menu-item is-danger" disabled={!kit.canEdit} onClick={() => requestConfirmation("delete")}><Trash2 className="ico" />{uiText("删除")}</button>
             </div>
           </Popover>
         )}
       </header>
-
-
+      {confirmation && <MeetingConfirm title={confirmation.kind === "delete" ? uiText("删除会议") : uiText("重新转写")} label={confirmation.kind === "delete" ? uiText("删除") : uiText("重新转写")} danger={confirmation.kind === "delete"} text={confirmation.kind === "delete" ? uiText("删除「{0}」和它的文字稿？{1}", confirmation.title, here && host && m.computer === host ? uiText("录音会移进废纸篓。") : uiText("此处不会删除另一台电脑上的录音。")) : uiText("重新转写会换掉现在的文字稿，包括改过的字。")} onClose={() => setConfirmation(null)} onConfirm={confirmAction} />}
       <div className="mt-content">
       <div className="mt-body" ref={body}>
         {segs.length > 0 && (
