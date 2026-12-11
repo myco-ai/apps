@@ -40,6 +40,7 @@ export function inspectGLB(buffer: ArrayBuffer): { json: Dict; triangles: number
   check(nodes.length > 0 && nodes.length <= GLB_LIMITS.nodes && views.length <= 512 && accessors.length <= 512 && meshes.length <= GLB_LIMITS.draws, "glb_limit");
   for (const b of views) {
     check(b.buffer === 0 && integer(b.byteOffset || 0, binBytes) && integer(b.byteLength, binBytes) && (b.byteOffset || 0) + b.byteLength <= buffers[0].byteLength);
+    check((b.byteOffset || 0) % 4 === 0);
     if (b.byteStride !== undefined) check(integer(b.byteStride, 252) && b.byteStride >= 4 && b.byteStride % 4 === 0);
   }
   const components: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT2: 4, MAT3: 9, MAT4: 16 };
@@ -50,6 +51,7 @@ export function inspectGLB(buffer: ArrayBuffer): { json: Dict; triangles: number
     const b = views[a.bufferView], element = components[a.type] * bytes[a.componentType], stride = b.byteStride || element;
     accessorElements += a.count;
     check(accessorElements <= GLB_LIMITS.vertices * 4, "glb_limit");
+    check((a.byteOffset || 0) % bytes[a.componentType] === 0);
     check(element > 0 && stride >= element && integer(a.byteOffset || 0, b.byteLength) && (a.byteOffset || 0) + (a.count ? (a.count - 1) * stride + element : 0) <= b.byteLength);
   }
   check(!j.materials || Array.isArray(j.materials) && j.materials.length <= 64, "glb_limit");
@@ -60,6 +62,7 @@ export function inspectGLB(buffer: ArrayBuffer): { json: Dict; triangles: number
     for (const p of mesh.primitives) {
       check(++primitives <= GLB_LIMITS.draws, "glb_limit");
       check((p.mode === undefined || p.mode === 4) && !p.targets && p.attributes && integer(p.attributes.POSITION, accessors.length - 1), "unsupported_glb");
+      if (p.material !== undefined) check(integer(p.material, (j.materials?.length || 0) - 1));
       const pos = accessors[p.attributes.POSITION]; check(pos.type === "VEC3" && pos.componentType === 5126);
       check(Object.keys(p.attributes).length <= 4);
       for (const [name, index] of Object.entries(p.attributes)) {
