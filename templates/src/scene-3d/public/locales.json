@@ -1,0 +1,4 @@
+{
+  "zh": { "name": "场景工坊", "description": "用基础几何体搭建三维讲解模型：移动、旋转、缩放、材质、层级与撤销，导出 JSON 和 PNG。与 agent 协作编辑白名单场景，受限 GLB 仅在本机预览。需要 WebGL2，手机仅浏览。" },
+  "en": { "name": "Scene Workshop", "description": "Build lightweight 3D explanations with primitives, transforms, materials, hierarchy and undo. Export JSON and PNG. Collaborate with agents through validated scene data; restricted GLB previews stay local. Requires WebGL2; phones are view-only." }
+}

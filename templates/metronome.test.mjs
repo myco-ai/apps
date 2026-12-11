@@ -1,0 +1,34 @@
+import assert from "node:assert/strict";
+import { build } from "esbuild";
+const result = await build({ entryPoints: [new URL("./src/metronome/domain.ts", import.meta.url).pathname], bundle: true, write: false, format: "esm", platform: "node" });
+const d = await import("data:text/javascript;base64," + Buffer.from(result.outputFiles[0].text).toString("base64"));
+const a = { ...d.segment("a", "Warm-up"), bpm: 120, bars: 1, subdivision: 2, accents: [2, 1, 0, 1] };
+const b = { ...d.segment("b", "Practice"), bpm: 60, bars: 1, beats: 3, unit: 8, subdivision: 1, accents: [2, 1, 1] };
+const preset = { title: "Practice", note: "", count_in: 1, segments: [a, b] };
+assert.deepEqual(d.readPreset(preset), preset); assert.equal(d.duration(preset), 7);
+const timeline = new d.Timeline(preset), ticks = [];
+for (let tick; (tick = timeline.next());) ticks.push(tick);
+assert.equal(ticks.length, 19);
+assert.equal(ticks[0].at, 0); assert.equal(ticks[0].countIn, true);
+assert.equal(ticks[8].countIn, false); assert.equal(ticks[8].at, 2);
+assert.equal(ticks[16].segment, 1); assert.equal(ticks[16].at, 4);
+assert.equal(ticks[18].at, 6);
+assert.equal(ticks[4].accent, 0); assert.equal(ticks[5].accent, 0, "a muted beat also mutes its subdivisions");
+assert.equal(timeline.next(), null);
+for (const patch of [{ bpm: 0 }, { bpm: 241 }, { bars: 0 }, { subdivision: 5 }, { accents: [2] }, { beats: 13 }, { bpm: NaN }, { unit: 16 }, { script: "arbitrary code" }])
+  assert.throws(() => d.readPreset({ ...preset, segments: [{ ...a, ...patch }] }));
+assert.throws(() => d.readPreset({ ...preset, segments: [a, a] }));
+assert.throws(() => d.readPreset({ ...preset, count_in: -1 }));
+assert.throws(() => d.readPreset({ ...preset, segments: Array.from({ length: 13 }, (_, i) => ({ ...a, id: "s" + i })) }));
+assert.throws(() => d.readPreset({ ...preset, segments: [{ ...a, bpm: 30, bars: 128, beats: 12, accents: Array(12).fill(1) }, { ...b, bpm: 30, bars: 128, beats: 12, accents: Array(12).fill(1) }] }), /duration_limit/);
+assert.deepEqual(d.setBeats(a, 6).accents, [2, 1, 0, 1, 1, 1]);
+assert.equal(d.tappedBPM([0, 500, 1000, 1500]), 120);
+assert.equal(d.tappedBPM([0, 100, 200]), null);
+assert.equal(d.tappedBPM([0, 3000, 6000]), null);
+assert.equal(d.tappedBPM([0, 2000, 4000]), 30);
+// A long plan retains musical phase across subdivisions without a timer drift.
+const long = { ...preset, count_in: 0, segments: [{ ...a, bpm: 137, bars: 128, subdivision: 4 }] };
+const clock = new d.Timeline(long); let tick, last;
+while ((tick = clock.next())) last = tick;
+assert(Math.abs(last.at - (128 * 4 * 4 - 1) * 60 / 137 / 4) < 1e-8);
+console.log("PASS metronome preset validation, finite segments, count-in, meter, subdivision rests, tempo changes, tap tempo and long-run phase");

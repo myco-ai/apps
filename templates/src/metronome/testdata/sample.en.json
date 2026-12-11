@@ -1,0 +1,104 @@
+{
+  "presets": [
+    {
+      "id": "preset-steady",
+      "title": "Steady progress",
+      "note": "Settle into four beats, then increase the tempo in two gentle steps. Stay relaxed and hear the accents.",
+      "count_in": 1,
+      "segments": [
+        {
+          "id": "warmup",
+          "title": "Find the pulse",
+          "bpm": 72,
+          "beats": 4,
+          "unit": 4,
+          "bars": 8,
+          "subdivision": 1,
+          "accents": [
+            2,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "steady",
+          "title": "Keep it even",
+          "bpm": 88,
+          "beats": 4,
+          "unit": 4,
+          "bars": 8,
+          "subdivision": 1,
+          "accents": [
+            2,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "faster",
+          "title": "A little faster",
+          "bpm": 104,
+          "beats": 4,
+          "unit": 4,
+          "bars": 8,
+          "subdivision": 1,
+          "accents": [
+            2,
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "preset-waltz",
+      "title": "Flow in three",
+      "note": "Accent the first beat of each bar and feel the three-beat cycle.",
+      "count_in": 1,
+      "segments": [
+        {
+          "id": "three",
+          "title": "Practice in three",
+          "bpm": 90,
+          "beats": 3,
+          "unit": 4,
+          "bars": 8,
+          "subdivision": 1,
+          "accents": [
+            2,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "preset-six",
+      "title": "Six beats and subdivisions",
+      "note": "BPM counts written eighth-note beats here. Listen for every beat first.",
+      "count_in": 2,
+      "segments": [
+        {
+          "id": "six",
+          "title": "Practice in six",
+          "bpm": 120,
+          "beats": 6,
+          "unit": 8,
+          "bars": 8,
+          "subdivision": 2,
+          "accents": [
+            2,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    }
+  ]
+}

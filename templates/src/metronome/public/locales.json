@@ -1,0 +1,4 @@
+{
+  "zh": { "name": "节奏练习", "description": "用速度、拍号、重音和分段预设安排音乐练习。前台 Web Audio 打拍，可视化拍点与本机音量控制；agent 可以生成练习计划。切换窗口或进入后台即停止，不支持后台保活。" },
+  "en": { "name": "Rhythm Practice", "description": "Practice with tempo, meter, accents and multi-stage presets. Foreground Web Audio clicks, visual beats and local volume control; agents can create practice plans. Playback stops when the window loses focus or the page goes into the background." }
+}

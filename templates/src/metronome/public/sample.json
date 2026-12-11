@@ -1,0 +1,104 @@
+{
+  "presets": [
+    {
+      "id": "preset-steady",
+      "title": "稳稳提速",
+      "note": "先把四拍走稳，再分两段逐渐加速。每段都保持放松，听清强弱。",
+      "count_in": 1,
+      "segments": [
+        {
+          "id": "warmup",
+          "title": "找到稳定拍点",
+          "bpm": 72,
+          "beats": 4,
+          "unit": 4,
+          "bars": 8,
+          "subdivision": 1,
+          "accents": [
+            2,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "steady",
+          "title": "保持均匀",
+          "bpm": 88,
+          "beats": 4,
+          "unit": 4,
+          "bars": 8,
+          "subdivision": 1,
+          "accents": [
+            2,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": "faster",
+          "title": "轻松提速",
+          "bpm": 104,
+          "beats": 4,
+          "unit": 4,
+          "bars": 8,
+          "subdivision": 1,
+          "accents": [
+            2,
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "preset-waltz",
+      "title": "三拍流动",
+      "note": "每小节第一拍加重，感受三个拍点的循环。",
+      "count_in": 1,
+      "segments": [
+        {
+          "id": "three",
+          "title": "三拍练习",
+          "bpm": 90,
+          "beats": 3,
+          "unit": 4,
+          "bars": 8,
+          "subdivision": 1,
+          "accents": [
+            2,
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "id": "preset-six",
+      "title": "六拍与细分",
+      "note": "这里的 BPM 按八分音符的一拍计，先听清每一拍。",
+      "count_in": 2,
+      "segments": [
+        {
+          "id": "six",
+          "title": "六拍练习",
+          "bpm": 120,
+          "beats": 6,
+          "unit": 8,
+          "bars": 8,
+          "subdivision": 2,
+          "accents": [
+            2,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        }
+      ]
+    }
+  ]
+}
