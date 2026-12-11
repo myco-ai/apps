@@ -1,0 +1,9 @@
+{
+  "diagrams": [
+    {
+      "id": "example-orders",
+      "title": "Example ordering",
+      "document": "{\"version\": 1, \"title\": \"Example ordering\", \"tables\": [{\"id\": \"accounts\", \"name\": \"accounts\", \"description\": \"Account owners\", \"x\": 440, \"y\": 60, \"columns\": [{\"id\": \"account-id\", \"name\": \"id\", \"type\": \"bigint\", \"nullable\": false, \"primary\": true, \"unique\": false, \"default\": \"\", \"description\": \"\"}, {\"id\": \"account-name\", \"name\": \"name\", \"type\": \"text\", \"nullable\": false, \"primary\": false, \"unique\": false, \"default\": \"\", \"description\": \"Display name\"}]}, {\"id\": \"orders\", \"name\": \"orders\", \"description\": \"Orders reference an account\", \"x\": 60, \"y\": 200, \"columns\": [{\"id\": \"order-id\", \"name\": \"id\", \"type\": \"bigint\", \"nullable\": false, \"primary\": true, \"unique\": false, \"default\": \"\", \"description\": \"\"}, {\"id\": \"order-account\", \"name\": \"account_id\", \"type\": \"bigint\", \"nullable\": true, \"primary\": false, \"unique\": false, \"default\": \"\", \"description\": \"\"}]}], \"relations\": [{\"id\": \"order-owner\", \"fromTable\": \"orders\", \"fromColumn\": \"order-account\", \"toTable\": \"accounts\", \"toColumn\": \"account-id\", \"onDelete\": \"RESTRICT\"}]}"
+    }
+  ]
+}

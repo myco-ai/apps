@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';import {build} from 'esbuild';import {createRequire} from 'node:module';import {resolve} from 'node:path';
+await build({entryPoints:['templates/src/schema-studio/domain.ts'],outfile:'artifacts/schema-studio-domain.cjs',bundle:true,platform:'node',format:'cjs',logLevel:'silent'});
+const {parseDiagram,validate,ddl,svg,withoutTable,withoutColumn}=createRequire(import.meta.url)(resolve('artifacts/schema-studio-domain.cjs'));
+const column=(id,name,primary=false)=>({id,name,type:'bigint',nullable:!primary,primary,unique:false,default:'',description:''});
+const model={version:1,title:'Demo',tables:[{id:'accounts',name:'accounts',description:'',x:0,y:0,columns:[column('account-id','id',true)]},{id:'orders',name:'orders',description:'',x:400,y:120,columns:[column('order-id','id',true),column('order-account','account_id')]}],relations:[{id:'fk-one',fromTable:'orders',fromColumn:'order-account',toTable:'accounts',toColumn:'account-id',onDelete:'NO ACTION'}]};
+assert.deepEqual(validate(parseDiagram(JSON.stringify(model))),[]);const sql=ddl(model);assert.match(sql,/PRIMARY KEY \("id"\)/);assert.match(sql,/ALTER TABLE "orders" ADD FOREIGN KEY \("account_id"\) REFERENCES "accounts" \("id"\) ON DELETE NO ACTION/);
+const clone=()=>structuredClone(model);let bad=clone();bad.tables[1].columns[1].type='text';assert(validate(bad).some(p=>p.code==='type_mismatch'));assert.throws(()=>ddl(bad));
+bad=clone();bad.tables[0].columns.push(column('part','part',true));assert(validate(bad).some(p=>p.code==='target_not_unique'));
+bad=clone();bad.relations[0].toColumn='missing';assert(validate(bad).some(p=>p.code==='missing_endpoint'));
+bad=clone();bad.relations[0].onDelete='SET NULL';bad.tables[1].columns[1].nullable=false;assert(validate(bad).some(p=>p.code==='set_null_required'));
+bad=clone();bad.tables[1].name='accounts';assert(validate(bad).some(p=>p.code==='duplicate_table'));
+assert.equal(withoutTable(model,'accounts').relations.length,0);assert.equal(withoutColumn(model,'orders','order-account').relations.length,0);
+const escaped=clone();escaped.tables[0].name='account"draft';escaped.tables[0].columns[0].type='text';escaped.tables[1].columns[1].type='text';escaped.tables[0].columns[0].default="O'Reilly";assert.match(ddl(escaped),/"account""draft"/);assert.match(ddl(escaped),/'O''Reilly'/);
+const image=svg({...model,tables:[{...model.tables[0],name:'<script>draft</script>'}]});assert(!image.text.includes('<script>'));assert(image.text.includes('&lt;script&gt;'));assert(image.width>=640);
+assert.throws(()=>parseDiagram(JSON.stringify({...model,tables:[{...model.tables[0],columns:[{...model.tables[0].columns[0],type:'text); DROP TABLE sample;'}]}]})));
+bad=clone();bad.tables[0].columns[0].default='\0';assert(validate(bad).some(p=>p.code==='default_invalid'));assert.throws(()=>ddl(bad));
+assert.throws(()=>parseDiagram(JSON.stringify({...model,version:2})));assert.throws(()=>parseDiagram('x'.repeat(58001)));
+console.log('PASS Schema Studio referential checks, uniqueness/composite PK, type and deletion rules, safe PostgreSQL DDL, JSON and escaped SVG');

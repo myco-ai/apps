@@ -1,0 +1,1 @@
+{"id":"myco/schema-studio","name":"数据库建模","version":"1.0.0","kind":"custom","category":"dev","icon":"icon.svg","description":"手工绘制表、列、主外键关系，拖动连线并校验约束，审阅和导出PostgreSQL DDL、SVG图片与JSON。agent可生成结构并解释约束；不连接真实数据库。","permissions":["download"],"requires":{"hub":"0.22.1"},"data":{"diagrams":{"fields":{"title":"text","document":"text"}}}}
