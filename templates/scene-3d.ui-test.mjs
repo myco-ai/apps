@@ -12,7 +12,7 @@ const csp = readFileSync(hostPath("internal/console/pages.go"), "utf8").match(/c
 const fixture = (lang, theme, readonly, empty) => "<script>(" + function (data, language, theme, readonly) {
   const rows = {}, callbacks = [], clone = x => JSON.parse(JSON.stringify(x));
   for (const r of data.scenes) { const { id, ...value } = r; rows[id] = { collection: "scenes", id, version: 1, data: value }; }
-  window.__rows = rows; window.__writes = []; window.__downloads = []; window.__failure = null;
+  window.__rows = rows; window.__writes = []; window.__downloads = []; window.__failure = null; window.__holdWrite = false;
   const emit = (id, op = "put") => callbacks.forEach(f => f({ collection: "scenes", record: id, op, data: rows[id]?.data, version: rows[id]?.version || 2 }));
   window.__agentPut = (id, data) => { rows[id] = { collection: "scenes", id, version: (rows[id]?.version || 0) + 1, data }; emit(id); };
   window.__agentDelete = id => { delete rows[id]; emit(id, "delete"); };
@@ -23,6 +23,7 @@ const fixture = (lang, theme, readonly, empty) => "<script>(" + function (data, 
       put: async (collection, data, opts) => {
         if (readonly) throw Object.assign(Error("readonly"), { code: "permission_denied" });
         if (window.__failure) { const code = window.__failure; window.__failure = null; throw Object.assign(Error("failed"), { code }); }
+        if (window.__holdWrite) await new Promise(resolve => { window.__releaseWrite = () => { window.__holdWrite = false; resolve(); }; });
         const before = rows[opts.id]; if (opts.ifVersion !== (before?.version || 0)) throw Object.assign(Error("conflict"), { code: "conflict", latest: clone(before) });
         const row = { collection, id: opts.id, version: (before?.version || 0) + 1, data: clone(data) }; rows[opts.id] = row; window.__writes.push(clone(row)); return clone(row);
       }, remove: async (_, id, opts) => { if (readonly || rows[id]?.version !== opts.ifVersion) throw Error("conflict"); delete rows[id]; window.__writes.push({ id, deleted: true }); return true; } },
@@ -112,7 +113,7 @@ try {
   }
   {
     const {page,ctx}=await open();
-    await page.evaluate(()=>{const data=structuredClone(window.__rows["scene-garden"].data),node=data.objects[0];data.objects=[{...node,id:"test-box",kind:"box",name:"Drag box",parent:"",position:[0,0,0],rotation:[0,0,0],scale:[1,1,1]}];window.__agentPut("scene-garden",data)});
+    await page.evaluate(()=>{const data=structuredClone(window.__rows["scene-garden"].data),node=data.objects[0];data.objects=[{...node,id:"test-box",kind:"box",name:"Drag box",parent:"",position:[0,0,0],rotation:[0,0,0],scale:[1,1,1],color:"#dd3333"}];window.__agentPut("scene-garden",data)});
     await page.locator('[data-object="test-box"] .sc-node-name').click();await button(page,"适合视图").click();
     await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     const rect=await page.locator("canvas").boundingBox(),camera=new THREE.PerspectiveCamera(45,rect.width/rect.height,.01,100000);
@@ -120,10 +121,21 @@ try {
     camera.position.copy(new THREE.Vector3(.7,.5,1).normalize().multiplyScalar(distance));camera.lookAt(0,0,0);camera.updateMatrixWorld();
     const factor=distance*1.9*Math.tan(fov/2)/4,point=new THREE.Vector3(factor*.45,0,0).project(camera);
     const center={x:rect.x+rect.width/2,y:rect.y+rect.height/2},start={x:rect.x+(point.x+1)*rect.width/2,y:rect.y+(1-point.y)*rect.height/2},dx=start.x-center.x,dy=start.y-center.y,len=Math.hypot(dx,dy);
+    const redCenter = async () => {
+      const count=await page.evaluate(()=>window.__downloads.length);await button(page,"导出当前视图 PNG").click();
+      await page.waitForFunction(n=>window.__downloads.length>n,count);
+      return page.evaluate(async()=>{const bmp=await createImageBitmap(window.__lastBlob),c=document.createElement("canvas");c.width=bmp.width;c.height=bmp.height;const ctx=c.getContext("2d");ctx.drawImage(bmp,0,0);bmp.close();const {data}=ctx.getImageData(0,0,c.width,c.height);let xSum=0,ySum=0,n=0;for(let y=0;y<c.height;y+=2)for(let x=0;x<c.width;x+=2){const i=(y*c.width+x)*4;if(data[i]>data[i+1]*1.4&&data[i]>data[i+2]*1.4){xSum+=x;ySum+=y;n++}}if(n<100)throw Error("missing red object pixels");return{x:xSum/n,y:ySum/n}});
+    };
+    const beforeDrag=await redCenter();await page.evaluate(()=>{window.__holdWrite=true});
     await page.screenshot({path:join(shots,"gizmo-before.png")});
     await page.mouse.move(start.x,start.y);await page.mouse.down();await page.mouse.move(start.x+dx/len*50,start.y+dy/len*50,{steps:10});await page.mouse.up();
     await page.screenshot({path:join(shots,"gizmo-after.png")});
+    await page.waitForFunction(()=>typeof window.__releaseWrite==="function");
+    assert.equal(await page.evaluate(()=>window.__rows["scene-garden"].data.objects[0].position[0]),0,"shared data stays confirmed while the write waits");
+    const pendingDrag=await redCenter();assert(Math.hypot(pendingDrag.x-beforeDrag.x,pendingDrag.y-beforeDrag.y)>10,"the moved object stays visible while saving");
+    await page.evaluate(()=>window.__releaseWrite());
     await page.waitForFunction(()=>Math.abs(window.__rows["scene-garden"].data.objects[0].position[0])>.01);
+    const savedDrag=await redCenter();assert(Math.hypot(savedDrag.x-pendingDrag.x,savedDrag.y-pendingDrag.y)<4,"the object does not snap back while its CAS write is pending");
     assert.equal(await page.evaluate(()=>window.__writes.length),1,"gizmo drag makes one CAS write at drag end");await ctx.close();
   }
   console.log("PASS real pointer drag of the translation gizmo");

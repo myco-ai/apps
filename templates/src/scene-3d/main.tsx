@@ -55,7 +55,7 @@ function App() {
     importToken.current++; engine.current?.clearPreview(); setPreview(""); setLoading(false); setSelected(""); setRemove(null);
     engine.current?.fit();
   }, [currentID]);
-  useEffect(() => { engine.current?.sync(scene || blank(), row?.version || 0, selected, editable, mode); if (lastScene.current !== currentID) { engine.current?.fit(); lastScene.current = currentID; } }, [scene, row?.version, selected, editable, mode, currentID]);
+  useEffect(() => { engine.current?.sync(scene || blank(), row?.version || 0, selected, editable, mode, busy); if (lastScene.current !== currentID) { engine.current?.fit(); lastScene.current = currentID; } }, [scene, row?.version, selected, editable, mode, currentID, busy]);
   const edit = async (next: SceneData, version: number, direction: "edit" | "undo" | "redo" = "edit") => {
     if (!row || !editable) return false;
     try { await writeScene(row.id, next, version, direction); return true; }

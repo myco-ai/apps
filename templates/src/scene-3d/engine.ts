@@ -133,7 +133,7 @@ export class SceneEngine {
     for (const material of materials) (material as THREE.LineBasicMaterial).color.set(this.media.matches ? "#41464d" : "#ccd0d7");
     this.invalidate();
   };
-  sync(scene: SceneData, version: number, selected: string, editable: boolean, mode: TransformMode) {
+  sync(scene: SceneData, version: number, selected: string, editable: boolean, mode: TransformMode, saving = false) {
     if (this.disposed) return;
     const changed = JSON.stringify(scene.objects) !== JSON.stringify(this.data.objects);
     if (changed) {
@@ -149,7 +149,7 @@ export class SceneEngine {
       for (const item of scene.objects) (this.nodes.get(item.parent) || this.content).add(this.nodes.get(item.id)!);
     }
     this.data = scene; this.rowVersion = version; this.selected = selected; this.editable = editable;
-    if (!changed && !this.transform.dragging) for (const item of scene.objects) {
+    if (!changed && !this.transform.dragging && !saving) for (const item of scene.objects) {
       const node = this.nodes.get(item.id)!;
       node.position.fromArray(item.position); node.rotation.set(...item.rotation.map(THREE.MathUtils.degToRad) as Vec); node.scale.fromArray(item.scale);
     }
