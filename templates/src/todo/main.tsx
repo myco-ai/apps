@@ -17,6 +17,14 @@ const tasks = new Store<Task & Record<string, unknown>>("tasks");
 const kit = new Kit([list, tasks]);
 const title = titleSaver(kit, list);
 
+// Rows can come from earlier versions, agents, or imports. Date normalization
+// would silently turn e.g. February 30 into a due date in March.
+function dueDate(value: unknown): string | null {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) return null;
+  const date = new Date(`${value}T12:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? value : null;
+}
+
 /** "周五交周报 @Ann !" → title, due, owner, star. */
 function understand(s: string): Task {
   let t = s.trim(), due: string | null = null, owner: string | null = null, star = false;
@@ -49,7 +57,11 @@ function understand(s: string): Task {
     }
   }
   const md = /(\d{1,2})月(\d{1,2})[日号]?/.exec(t);
-  if (!due && md) { const y = new Date().getFullYear(); due = `${y}-${md[1].padStart(2, "0")}-${md[2].padStart(2, "0")}`; t = t.replace(md[0], " "); }
+  if (!due && md) {
+    const year = new Date().getFullYear();
+    due = dueDate(`${year}-${md[1].padStart(2, "0")}-${md[2].padStart(2, "0")}`);
+    if (due) t = t.replace(md[0], " ");
+  }
   return { title: t.replace(/\s+/g, " ").trim() || s.trim(), due, owner, star };
 }
 
@@ -64,12 +76,16 @@ function App() {
   const input = useRef<HTMLInputElement>(null);
   const t0 = today();
   const all = tasks.rows;
-  const keep = (r: (typeof all)[number]) => filter === "all" ? true : filter === "mine" ? r.data.owner === kit.me : filter === "today" ? !!r.data.due && r.data.due <= t0 : !!r.data.star;
+  const dueToday = (task: Task) => {
+    const date = dueDate(task.due);
+    return date !== null && date <= t0;
+  };
+  const keep = (r: (typeof all)[number]) => filter === "all" || (filter === "mine" ? r.data.owner === kit.me : filter === "today" ? dueToday(r.data) : !!r.data.star);
   const todo = all.filter((r) => !r.data.done && keep(r));
   const done = all.filter((r) => r.data.done && keep(r)).sort((a, b) => String(b.data.done_at || "").localeCompare(String(a.data.done_at || "")));
   const counts = useMemo(() => ({
     all: all.filter((r) => !r.data.done).length, mine: all.filter((r) => !r.data.done && r.data.owner === kit.me).length,
-    today: all.filter((r) => !r.data.done && r.data.due && r.data.due <= t0).length, star: all.filter((r) => !r.data.done && r.data.star).length,
+    today: all.filter((r) => !r.data.done && dueToday(r.data)).length, star: all.filter((r) => !r.data.done && r.data.star).length,
   }), [kit.version]); // eslint-disable-line react-hooks/exhaustive-deps
   const put = (id: string, patch: Task) => { const cur = tasks.get(id); if (cur) kit.track(tasks.put({ ...cur.data, ...patch }, id)); kit.emit(); };
   const add = () => {
@@ -101,7 +117,10 @@ function App() {
     setDrag(null);
   };
   const row = (r: (typeof all)[number]) => {
-    const d = r.data, late = !d.done && d.due && d.due < t0, isOpen = open === r.id;
+    const d = r.data;
+    const due = dueDate(d.due);
+    const late = !d.done && due !== null && due < t0;
+    const isOpen = open === r.id;
     return (
       <li key={r.id} className={`td-row${d.done ? " is-done" : ""}${isOpen ? " is-open" : ""}${drag === r.id ? " is-drag" : ""}`}
         draggable={!d.done && !isOpen} onDragStart={() => setDrag(r.id)} onDragEnd={() => setDrag(null)}
@@ -111,7 +130,7 @@ function App() {
           <button type="button" className={`td-check${d.done ? " is-on" : ""}`} aria-label={d.done ? uiText("标为没做完") : uiText("标为做完")} onClick={() => toggle(r.id)} />
           <TitleInput value={d.title || ""} onSave={(v) => put(r.id, { title: v })} />
           <span className="td-meta" onClick={() => setOpen(isOpen ? null : r.id)}>
-            {d.due && <span className={`td-due${late ? " is-late" : d.due === t0 ? " is-today" : ""}`}><Calendar className="ico" />{dayName(d.due)}</span>}
+            {due && <span className={`td-due${late ? " is-late" : due === t0 ? " is-today" : ""}`}><Calendar className="ico" />{dayName(due)}</span>}
             {d.owner && <span className="person-dot" title={d.owner} style={{ background: personColor(d.owner) }}>{d.owner.slice(0, 1).toUpperCase()}</span>}
             {d.note && <span className="td-note-mark" title={d.note}>…</span>}
           </span>
@@ -121,7 +140,7 @@ function App() {
         {isOpen && (
           <div className="td-detail">
             <label><span>{uiText("截止")}</span>
-              <input className="inp" type="date" value={d.due || ""} onChange={(e) => put(r.id, { due: e.target.value || null })} />
+              <input className="inp" type="date" value={due || ""} onChange={(e) => put(r.id, { due: dueDate(e.target.value) })} />
               {d.due && <button type="button" className="icon-btn" aria-label={uiText("去掉截止日期")} onClick={() => put(r.id, { due: null })}><X className="ico" /></button>}
               <span className="td-quick">
                 {[0, 1, 7].map((n) => <button key={n} type="button" className="tool" onClick={() => put(r.id, { due: addDays(t0, n) })}>{n === 0 ? uiText("今天") : n === 1 ? uiText("明天") : uiText("下周")}</button>)}
