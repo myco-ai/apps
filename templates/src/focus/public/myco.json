@@ -1,0 +1,9 @@
+{
+  "id": "myco/focus",
+  "name": "专注计时",
+  "version": "1.0.0",
+  "kind": "custom",
+  "category": "life",
+  "icon": "icon.svg",
+  "description": "为一段工作设定计时，中断后可以暂停和继续，关掉页面再打开也能接上。按天回顾专注时间和场次，写下每段工作的简短复盘。记录仅保存在当前设备。"
+}
