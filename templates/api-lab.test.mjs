@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';import {build} from 'esbuild';import {createRequire} from 'node:module';import {resolve} from 'node:path';
+await build({entryPoints:['templates/src/api-lab/domain.ts'],outfile:'artifacts/api-lab-domain.cjs',bundle:true,platform:'node',format:'cjs',logLevel:'silent'});
+const {prepare,draft,cleanLocal,formatBody}=createRequire(import.meta.url)(resolve('artifacts/api-lab-domain.cjs'));
+const r={...draft('one','Demo'),url:'https://example.com/items?limit=2',query:'{"page":"3"}',headers:'{"Accept":"application/json"}'};
+const a=prepare(r);assert.equal(a.url,'https://example.com/items?limit=2&page=3');assert.equal(a.redirect,false);assert.equal(a.response,'auto');assert.equal(a.timeout_ms,15000);assert.equal(a.max_bytes,1048576);assert(!('credential'in a));
+for(const key of ['Authorization','Cookie','Host','Proxy-Authorization','X-API-Key','X-Token'])assert.throws(()=>prepare({...r,headers:JSON.stringify({[key]:'sample-value'})}),/unsafe_headers/);
+assert.throws(()=>prepare({...r,headers:'{"Accept":"a\\r\\nb"}'}),/unsafe_headers/);
+for(const url of ['file:///tmp/sample','https://user:sample@example.com/','https://example.com/#fragment'])assert.throws(()=>prepare({...r,url}),/invalid_url/);
+assert.throws(()=>prepare({...r,body:'{}'}),/body_not_allowed/);assert.throws(()=>prepare({...r,method:'TRACE'}),/invalid_method/);
+const credential={...r,credential:'local-handle'};const c=prepare(credential,'https://example.com');assert.equal(c.credential,'local-handle');assert(!('url'in c));assert.equal(c.path,'/items');assert.deepEqual(c.query,{limit:'2',page:'3'});
+for(const changed of [{method:'POST',body:'{}'},{url:'https://other.example/items'},{body:'{}'}])assert.throws(()=>prepare({...credential,...changed},'https://example.com'),/credential_scope|body_not_allowed/);
+assert.throws(()=>prepare(credential),/credential_scope/);assert.throws(()=>prepare({...credential,url:'https://example.com/?x=1&x=2'},'https://example.com'),/repeated_query/);
+assert.throws(()=>prepare({...r,query:'{"page":3}'}),/invalid_pairs/);assert.throws(()=>prepare({...r,body:'{',method:'POST'}));assert.throws(()=>prepare({...r,body:JSON.stringify({text:'字'.repeat(100000)}),method:'POST'}),/body_too_large/);
+const post=prepare({...r,method:'POST',body:'{"value":"sample"}'});assert.equal(post.body,'{"value":"sample"}');assert.equal(post.headers['Content-Type'],'application/json');
+assert.equal(formatBody('{"ok":true}','utf8'),'{\n  "ok": true\n}');assert.equal(formatBody('<script>sample</script>','utf8'),'<script>sample</script>');
+assert.equal(cleanLocal({version:1,collections:['Demo'],requests:[r]}).requests.length,1);assert.throws(()=>cleanLocal({version:1,collections:['Demo'],requests:[r,r]}));
+console.log('PASS API Lab anonymous/manual request shape, safe headers, Bearer boundaries, limits, formatting and local schema');

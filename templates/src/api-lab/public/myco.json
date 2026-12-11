@@ -1,0 +1,30 @@
+{
+  "id": "myco/api-lab",
+  "name": "接口调试",
+  "version": "1.0.0",
+  "kind": "custom",
+  "category": "dev",
+  "icon": "icon.svg",
+  "description": "整理本机请求集合，手动发送匿名 HTTP 或宿主 Bearer 只读请求，查看状态、耗时与格式化响应。私密参数和响应不共享；agent 只提供非敏感模板。",
+  "os": [
+    "network",
+    "credentials"
+  ],
+  "requires": {
+    "hub": "0.23.12",
+    "isolation": true
+  },
+  "data": {
+    "templates": {
+      "fields": {
+        "title": "text",
+        "method": "text",
+        "url": "text",
+        "query": "text",
+        "headers": "text",
+        "body": "text",
+        "description": "text"
+      }
+    }
+  }
+}

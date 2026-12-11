@@ -1,0 +1,1 @@
+{"templates":[{"id":"example-health","title":"Example health check","method":"GET","url":"https://example.com/health","query":"{}","headers":"{\"Accept\":\"application/json\"}","body":"","description":"A non-sensitive request template. Replace the example URL locally and send manually."}]}
