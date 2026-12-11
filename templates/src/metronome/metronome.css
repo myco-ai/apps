@@ -127,3 +127,4 @@
   .mt-field .inp { font-size: 16px; }
   .mt-stage-toggle small { max-width: 90px; font-size: 12px; }
 }
+.mt input[type="range"], .mt-editor input[type="range"] { accent-color: var(--fg); }

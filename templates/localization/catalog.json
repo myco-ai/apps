@@ -198,5 +198,13 @@
   "flashcards": [
     "Flashcards",
     "Turn vocabulary and explanations into knowledge you can recall: decks, words with phonetics, meanings and examples, SM-2 spaced review, daily learning goals, and local system speech. Import CSV or Anki text and export JSON backups. Cards are collaborative; personal learning progress stays on this device."
+  ],
+  "scene-3d": [
+    "Scene Workshop",
+    "Build lightweight 3D explanations with primitives, transforms, materials, hierarchy and undo. Export JSON and PNG. Collaborate with agents through validated scene data; restricted GLB previews stay local. Requires WebGL2; phones are view-only."
+  ],
+  "metronome": [
+    "Rhythm Practice",
+    "Practice with tempo, meter, accents and multi-stage presets. Foreground Web Audio clicks, visual beats and local volume control; agents can create practice plans. Playback stops when the window loses focus or the page goes into the background."
   ]
 }

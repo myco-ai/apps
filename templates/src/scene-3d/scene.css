@@ -76,3 +76,6 @@
   .sc-viewport { min-height: 240px; }
   .sc-canvas-caption { flex-direction: column; gap: 4px; font-size: 12px; }
 }
+
+@media (max-width: 420px) { .sc-layer-toggle > span { display: none; } .sc-layer-toggle .ico { display: block; } .sc-header .btn { padding: 0 7px; } }
+.sc input[type="range"] { accent-color: var(--fg); }

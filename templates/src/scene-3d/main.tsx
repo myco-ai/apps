@@ -28,7 +28,7 @@ function App() {
   useKit(kit);
   const [id, setID] = useState(""), [selected, setSelected] = useState(""), [mode, setMode] = useState<TransformMode>("translate");
   const [mobile, setMobile] = useState(innerWidth <= 760), [support, setSupport] = useState<boolean | null>(null);
-  const [preview, setPreview] = useState(""), [loading, setLoading] = useState(false), [rail, setRail] = useState(false), [remove, setRemove] = useState(false);
+  const [preview, setPreview] = useState(""), [loading, setLoading] = useState(false), [rail, setRail] = useState(false), [remove, setRemove] = useState<{ id: string; version: number } | null>(null);
   const engine = useRef<SceneEngine | null>(null), canvas = useRef<HTMLCanvasElement>(null), file = useRef<HTMLInputElement>(null), jsonFile = useRef<HTMLInputElement>(null), importToken = useRef(0);
   const lastScene = useRef<string | null>(null);
   const transformAction = useRef<(key: string, transform: Partial<SceneObject>, version: number) => void>(() => {});
@@ -52,7 +52,7 @@ function App() {
     } catch { setSupport(false); }
   }, []);
   useEffect(() => {
-    importToken.current++; engine.current?.clearPreview(); setPreview(""); setLoading(false); setSelected(""); setRemove(false);
+    importToken.current++; engine.current?.clearPreview(); setPreview(""); setLoading(false); setSelected(""); setRemove(null);
     engine.current?.fit();
   }, [currentID]);
   useEffect(() => { engine.current?.sync(scene || blank(), row?.version || 0, selected, editable, mode); if (lastScene.current !== currentID) { engine.current?.fit(); lastScene.current = currentID; } }, [scene, row?.version, selected, editable, mode, currentID]);
@@ -74,7 +74,7 @@ function App() {
     next.objects.push(node); setSelected(key); void edit(next, row.version);
   };
   const addScene = async (data = blank()) => {
-    if (!kit.canEdit || mobile || support !== true || loading) return;
+    if (!kit.canEdit || mobile || support !== true || loading || kit.pending) return;
     try { const record = await writeScene(uid("scene-"), data, 0); setID(record.id); setSelected(""); }
     catch (error) { kit.flash(errorText(error)); }
   };
@@ -121,24 +121,24 @@ function App() {
   const chooseScene = (key: string) => { setID(key); setSelected(""); setRail(false); };
 
   return <div className="app sc">
-    <header className="sc-header"><Box className="ico" /><h1>{uiText("场景工坊")}</h1><span className="sc-save" role="status">{kit.pending ? uiText("正在保存…") : kit.failed ? uiText("没保存上") : !kit.canEdit ? uiText("只能查看") : uiText("已保存")}</span><span className="sc-grow" /><button className="btn sc-layer-toggle" onClick={() => setRail(!rail)} aria-expanded={rail}><Layers className="ico" />{uiText("场景与图层")}</button><button className="btn" disabled={!scene || !!preview} onClick={() => void exportJSON()} aria-label={uiText("导出场景 JSON")} title={uiText("导出场景 JSON")}><Download className="ico" /><span>JSON</span></button><button className="btn" disabled={support !== true} onClick={() => void exportPNG()} aria-label={uiText("导出当前视图 PNG")} title={uiText("导出当前视图 PNG")}><Image className="ico" /><span>PNG</span></button></header>
+    <header className="sc-header"><Box className="ico" /><h1>{uiText("场景工坊")}</h1><span className="sc-save" role="status">{kit.pending ? uiText("正在保存…") : kit.failed ? uiText("没保存上") : !kit.canEdit ? uiText("只能查看") : uiText("已保存")}</span><span className="sc-grow" /><button className="btn sc-layer-toggle" onClick={() => setRail(!rail)} aria-expanded={rail} aria-label={uiText("场景与图层")}><Layers className="ico" /><span>{uiText("场景与图层")}</span></button><button className="btn" disabled={!scene || !!preview} onClick={() => void exportJSON()} aria-label={uiText("导出场景 JSON")} title={uiText("导出场景 JSON")}><Download className="ico" /><span>JSON</span></button><button className="btn" disabled={support !== true} onClick={() => void exportPNG()} aria-label={uiText("导出当前视图 PNG")} title={uiText("导出当前视图 PNG")}><Image className="ico" /><span>PNG</span></button></header>
     <div className="sc-work">
       <aside className={"sc-rail" + (rail ? " is-open" : "")}>
-        <div className="sc-section-head"><span>{uiText("场景")}</span><button className="icon-btn" disabled={!editable && !!scene || !kit.canEdit || mobile || support !== true || loading} aria-label={uiText("新建场景")} onClick={() => void addScene()}><Plus className="ico" /></button></div>
+        <div className="sc-section-head"><span>{uiText("场景")}</span><button className="icon-btn" disabled={!editable && !!scene || !kit.canEdit || mobile || support !== true || loading || !!kit.pending} aria-label={uiText("新建场景")} onClick={() => void addScene()}><Plus className="ico" /></button></div>
         <div className="sc-scenes">{parsed.map(item => <button key={item.row.id} className={"sc-scene" + (item.row.id === currentID ? " is-on" : "")} onClick={() => chooseScene(item.row.id)}><Box className="ico" /><span>{item.scene.title}</span>{item.row.id === currentID && <Check className="ico" />}</button>)}</div>
         {parsed.length < scenes.rows.length && <p className="sc-hint" role="status">{uiText("部分场景参数无效，已跳过；请让作者按白名单修正")}</p>}
         <div className="sc-section-head"><span>{uiText("对象层级")}</span><span>{scene?.objects.length || 0}/{MAX_OBJECTS}</span></div>
         <div className="sc-tree">{scene ? <Tree scene={scene} selected={selected} editable={editable} onSelect={setSelected} onPatch={updateNode} /> : <p className="sc-hint">{uiText("还没有场景")}</p>}</div>
-        <div className="sc-rail-bottom"><button className="btn" disabled={!row || !editable} onClick={() => setRemove(!remove)}><Trash2 className="ico" />{uiText("删除场景")}</button>
-          {remove && row && <div className="sc-confirm"><p>{uiText("删除整个场景？此操作不能撤销。")}</p><button className="btn" disabled={busy || !editable} onClick={() => { void removeScene(row.id, row.version).then(() => { setRemove(false); setID(""); }).catch(e => kit.flash(errorText(e))); }}>{uiText("确认删除")}</button><button className="btn" onClick={() => setRemove(false)}>{uiText("取消")}</button></div>}
+        <div className="sc-rail-bottom"><button className="btn" disabled={!row || !editable} onClick={() => setRemove(remove ? null : row ? { id: row.id, version: row.version } : null)}><Trash2 className="ico" />{uiText("删除场景")}</button>
+          {remove && row && <div className="sc-confirm"><p>{remove.version !== row.version || remove.id !== row.id ? uiText("场景已被修改，请取消后重新确认删除") : uiText("删除整个场景？此操作不能撤销。")}</p><button className="btn" disabled={busy || !editable || remove.version !== row.version || remove.id !== row.id} onClick={() => { void removeScene(remove.id, remove.version).then(() => { setRemove(null); setID(""); }).catch(e => kit.flash(errorText(e))); }}>{uiText("确认删除")}</button><button className="btn" onClick={() => setRemove(null)}>{uiText("取消")}</button></div>}
         </div>
       </aside>
       <main className="sc-stage">
         <div className="sc-tools">
-          <div className="seg" aria-label={uiText("变换工具")}>{([["translate", Move3d, uiText("移动")], ["rotate", Rotate3d, uiText("旋转")], ["scale", Maximize, uiText("缩放")]] as const).map(([value, Icon, name]) => <button key={value} className={mode === value ? "is-on" : ""} disabled={!editable} onClick={() => setMode(value)} title={name} aria-label={name}><Icon className="ico" /><span>{name}</span></button>)}</div>
+          <div className="seg" aria-label={uiText("变换工具")}>{([["translate", Move3d, uiText("移动")], ["rotate", Rotate3d, uiText("旋转")], ["scale", Maximize, uiText("对象缩放")]] as const).map(([value, Icon, name]) => <button key={value} className={mode === value ? "is-on" : ""} disabled={!editable} onClick={() => setMode(value)} title={name} aria-label={name}><Icon className="ico" /><span>{name}</span></button>)}</div>
           <button className="icon-btn" disabled={!editable || !h.undo.length} aria-label={uiText("撤销")} onClick={() => row && void edit(h.undo.at(-1)!, row.version, "undo")}><Undo2 className="ico" /></button><button className="icon-btn" disabled={!editable || !h.redo.length} aria-label={uiText("重做")} onClick={() => row && void edit(h.redo.at(-1)!, row.version, "redo")}><Redo2 className="ico" /></button><span className="sc-grow" />
           <button className="icon-btn sc-fit" disabled={support !== true} aria-label={uiText("适合视图")} onClick={() => engine.current?.fit()}><Focus className="ico" /></button>
-          <button className="btn" disabled={support !== true || loading} onClick={() => file.current?.click()}><Upload className="ico" />{uiText("本机 GLB 预览")}</button><button className="btn sc-json-import" disabled={!editable && !!scene || !kit.canEdit || mobile || support !== true || loading} onClick={() => jsonFile.current?.click()}>{uiText("导入 JSON")}</button>
+          <button className="btn" disabled={support !== true || loading} onClick={() => file.current?.click()}><Upload className="ico" />{uiText("本机 GLB 预览")}</button><button className="btn sc-json-import" disabled={!editable && !!scene || !kit.canEdit || mobile || support !== true || loading || !!kit.pending} onClick={() => jsonFile.current?.click()}>{uiText("导入 JSON")}</button>
           <input ref={file} type="file" accept=".glb" hidden onChange={e => { void openFile(e.target.files, "glb"); e.target.value = ""; }} /><input ref={jsonFile} type="file" accept=".json" hidden onChange={e => { void openFile(e.target.files, "json"); e.target.value = ""; }} />
         </div>
         {mobile && <div className="sc-banner">{uiText("手机浏览模式：可旋转视图和预览模型；编辑请使用宽屏。")}</div>}
@@ -146,7 +146,7 @@ function App() {
         {loading && <div className="sc-banner" role="status">{uiText("正在检查并载入模型…")}</div>}
         <div className="sc-viewport"><canvas ref={canvas} aria-label={uiText("三维场景视图")} />
           {support === false && <div className="sc-fallback" role="status"><Box /><h2>{uiText("此设备暂不支持 WebGL2，或画布已中断")}</h2><p>{uiText("仍可查看场景与对象列表、导出 JSON。重新打开页面可尝试恢复画布。")}</p></div>}
-          {support === true && !scene && !preview && <div className="sc-empty"><h2>{uiText("从一个几何体开始")}</h2><p>{uiText("搭建讲解模型、产品草图和轻量三维场景。")}</p><button className="btn btn-primary" disabled={!kit.canEdit || mobile} onClick={() => void addScene()}>{uiText("新建场景")}</button></div>}
+          {support === true && !scene && !preview && <div className="sc-empty"><h2>{uiText("从一个几何体开始")}</h2><p>{uiText("搭建讲解模型、产品草图和轻量三维场景。")}</p><button className="btn btn-primary" disabled={!kit.canEdit || mobile || !!kit.pending} onClick={() => void addScene()}>{uiText("新建场景")}</button></div>}
           <div className="sc-canvas-caption"><span>{preview ? uiText("仅在本机预览") : uiText("拖动旋转 · 滚轮缩放")}</span><span>{scene && !preview ? uiText("{0} 个对象 · {1} 三角面", scene.objects.length, triangleCount(scene)) : ""}</span></div>
         </div>
         <div className="sc-add"><span>{uiText("添加对象")}</span>{KINDS.map(kind => <button key={kind} className="btn" disabled={!editable || !scene || scene.objects.length >= MAX_OBJECTS} onClick={() => add(kind)}>{kind === "group" ? <Folder className="ico" /> : <Plus className="ico" />}{kindName(kind)}</button>)}</div>

@@ -229,6 +229,16 @@
       "description": "录下在 Zoom、腾讯会议、飞书里开的会：你的麦克风和别人的声音分开录，会后在这台电脑上转成文字（不上传），自动分出不同的人；点一句从那里播放，改字、改名字、搜索、导出；让 agent 写纪要（总结、决定、待办、章节）。录音只存在这台电脑上，要在 myco App 里录音。"
     }
   },
+  "myco/metronome": {
+    "zh": {
+      "name": "节奏练习",
+      "description": "用速度、拍号、重音和分段预设安排音乐练习。前台 Web Audio 打拍，可视化拍点与本机音量控制；agent 可以生成练习计划。切换窗口或进入后台即停止，不支持后台保活。"
+    },
+    "en": {
+      "name": "Rhythm Practice",
+      "description": "Practice with tempo, meter, accents and multi-stage presets. Foreground Web Audio clicks, visual beats and local volume control; agents can create practice plans. Playback stops when the window loses focus or the page goes into the background."
+    }
+  },
   "myco/mindmap": {
     "en": {
       "name": "Mind map",
@@ -377,6 +387,16 @@
     "zh": {
       "name": "远程桌面",
       "description": "从电脑或 iPhone 连接同一工作区的 Mac 与 Windows，实时查看画面、操作键鼠。手机支持触控板和键盘；远控组件按需安装，默认关闭。局域网或 Tailscale 直连，暂不含声音、锁屏登录和公网中继。"
+    }
+  },
+  "myco/scene-3d": {
+    "zh": {
+      "name": "场景工坊",
+      "description": "用基础几何体搭建三维讲解模型：移动、旋转、缩放、材质、层级与撤销，导出 JSON 和 PNG。与 agent 协作编辑白名单场景，受限 GLB 仅在本机预览。需要 WebGL2，手机仅浏览。"
+    },
+    "en": {
+      "name": "Scene Workshop",
+      "description": "Build lightweight 3D explanations with primitives, transforms, materials, hierarchy and undo. Export JSON and PNG. Collaborate with agents through validated scene data; restricted GLB previews stay local. Requires WebGL2; phones are view-only."
     }
   },
   "myco/scheduling": {
