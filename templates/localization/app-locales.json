@@ -139,6 +139,16 @@
       "description": "搭乘穿行雪岭、针叶林和海湾的 3D 列车。调整车速，切换车窗、车头与外景视角，白天或夜里都可以一路坐下去。"
     }
   },
+  "myco/focus": {
+    "en": {
+      "name": "Focus timer",
+      "description": "Set a timer for a task, pause when interrupted, and pick up after closing the page. Review focus time and sessions by day and leave short notes. Records stay on this device."
+    },
+    "zh": {
+      "name": "专注计时",
+      "description": "为一段工作设定计时，中断后可以暂停和继续，关掉页面再打开也能接上。按天回顾专注时间和场次，写下每段工作的简短复盘。记录仅保存在当前设备。"
+    }
+  },
   "myco/gomoku": {
     "en": {
       "name": "Gomoku",

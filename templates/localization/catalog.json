@@ -190,5 +190,9 @@
   "subscriptions": [
     "Subscriptions",
     "Track SaaS and everyday subscriptions by hand: prices, renewal dates and trial deadlines, with annualized costs separated by currency. Work with agents to organize the list. No charges or provider cancellations are performed."
+  ],
+  "focus": [
+    "Focus timer",
+    "Set a timer for a task, pause when interrupted, and pick up after closing the page. Review focus time and sessions by day and leave short notes. Records stay on this device."
   ]
 }
