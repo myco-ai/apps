@@ -322,7 +322,7 @@ for (const [lang, theme] of [["zh", "light"], ["en", "dark"]]) {
 }
 
 // ---- canonical article/highlight links, including repeated host opens ----
-for (const [width, lang, theme] of [[1280, "zh", "light"], [1280, "en", "dark"], [390, "zh", "light"], [390, "en", "dark"]]) {
+for (const [width, lang, theme] of [[1280, "zh", "light"], [1280, "zh", "dark"], [1280, "en", "light"], [1280, "en", "dark"], [390, "zh", "light"], [390, "en", "dark"]]) {
   const article = sample.articles.find(a => a.url.includes("error-messages")).id;
   const highlight = sample.highlights.find(h => h.article === article).id;
   const fragment = "#article?" + new URLSearchParams({ id: article, highlight });

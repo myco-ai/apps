@@ -64,7 +64,7 @@
 .su-brand { width: 32px; height: 32px; flex: none; display: grid; place-items: center; background: var(--bg2); color: var(--muted); border-radius: 8px; font-size: 15px; font-weight: 600; }
 .su-plan-title { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; }
 .su-plan-title > strong { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.su-plan-title > span { font-size: 13px; color: var(--faint); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.su-plan-title > span { font-size: 13px; color: var(--faint); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; overflow-wrap: anywhere; }
 .su-status { font-style: normal; padding: 1px 5px; border-radius: 4px; background: var(--bg2); color: var(--muted); font-size: 13px; }
 .su-plan-price { display: flex; align-items: end; flex-direction: column; gap: 4px; margin-left: auto; flex: none; }
 .su-plan-price strong { font-size: 15px; font-weight: 600; }

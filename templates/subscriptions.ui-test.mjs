@@ -179,6 +179,25 @@ try {
     await context.close();
   }
   {
+    const { page, context } = await open({ width: 320 });
+    await page.evaluate(() => window.__agentPut("sub-long", {
+      ...window.__records['subscriptions/sub-notes'].data,
+      name: "Long".repeat(30), category: "Category".repeat(7), note: "Long note ".repeat(390),
+      amount_minor: 1000000000000, currency: "JPY",
+    }));
+    await page.getByRole("textbox", { name: "搜索订阅", exact: true }).fill("CategoryCategory");
+    await button(page, "筛选币种").click();
+    await page.getByLabel("搜索选项", { exact: true }).fill("JPY");
+    await page.keyboard.press("Enter");
+    assert.equal(await page.locator(".su-board .su-plan").count(), 1, "text and currency filters combine");
+    assert.equal(await page.locator(".su-content").evaluate(el => el.scrollWidth > el.clientWidth + 1), false, "long valid names, categories and prices fit a small phone");
+    await page.getByRole("textbox", { name: "搜索订阅", exact: true }).fill("no-match");
+    await page.getByText("没有符合的订阅", { exact: true }).waitFor();
+    await button(page, "清除筛选").click();
+    assert.equal(await page.locator(".su-board .su-plan").count(), sample.subscriptions.length, "clear restores both filters and includes the new record");
+    await context.close();
+  }
+  {
     const { page, context } = await open({ readonly: true });
     assert.equal(await button(page, "添加订阅").isDisabled(), true);
     assert.equal(await page.locator(".su-renew-action:enabled").count(), 0);

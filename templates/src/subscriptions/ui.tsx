@@ -37,6 +37,7 @@ export function Select({ value, options, onChange, label, disabled = false, sear
   value: string; options: Option[]; onChange: (value: string) => void; label: string; disabled?: boolean; search?: boolean; displayValue?: string;
 }) {
   const trigger = useRef<HTMLButtonElement>(null), pop = useRef<HTMLDivElement>(null), searchRef = useRef<HTMLInputElement>(null);
+  const openedAt = useRef({ top: 0, left: 0 });
   const [open, setOpen] = useState(false), [query, setQuery] = useState(""), [index, setIndex] = useState(0);
   const [position, setPosition] = useState({ top: 0, left: 0, width: 0, maxHeight: 250 });
   const id = useId();
@@ -47,6 +48,7 @@ export function Select({ value, options, onChange, label, disabled = false, sear
   useLayoutEffect(() => {
     if (!open || !trigger.current) return;
     const rect = trigger.current.getBoundingClientRect(), width = Math.min(Math.max(rect.width, search ? 250 : 180), window.innerWidth - 16);
+    openedAt.current = { top: rect.top, left: rect.left };
     const below = window.innerHeight - rect.bottom - 12, above = rect.top - 12;
     const flip = below < 180 && above > below;
     const height = Math.min(310, Math.max(100, flip ? above : below));
@@ -57,7 +59,13 @@ export function Select({ value, options, onChange, label, disabled = false, sear
     if (!open) return;
     const down = (event: MouseEvent) => { if (!pop.current?.contains(event.target as Node) && !trigger.current?.contains(event.target as Node)) setOpen(false); };
     const resize = () => setOpen(false);
-    const scroll = (event: Event) => { if (!pop.current?.contains(event.target as Node)) setOpen(false); };
+    const scroll = (event: Event) => {
+      if (pop.current?.contains(event.target as Node)) return;
+      const rect = trigger.current?.getBoundingClientRect();
+      // A click may scroll the trigger into view before opening. Its delayed
+      // scroll event must not dismiss the menu at its already-final position.
+      if (!rect || rect.top !== openedAt.current.top || rect.left !== openedAt.current.left) setOpen(false);
+    };
     document.addEventListener("mousedown", down); window.addEventListener("resize", resize); window.addEventListener("scroll", scroll, true);
     return () => { document.removeEventListener("mousedown", down); window.removeEventListener("resize", resize); window.removeEventListener("scroll", scroll, true); };
   }, [open]);
@@ -90,19 +98,25 @@ export function Select({ value, options, onChange, label, disabled = false, sear
 export function ActionMenu({ label, disabled, options }: { label: string; disabled?: boolean; options: { label: string; danger?: boolean; onSelect: () => void }[] }) {
   const [open, setOpen] = useState(false), [position, setPosition] = useState({ top: 0, left: 0 });
   const trigger = useRef<HTMLButtonElement>(null), menu = useRef<HTMLDivElement>(null);
+  const openedAt = useRef({ top: 0, left: 0 });
   const close = () => { setOpen(false); trigger.current?.focus(); };
   useLayoutEffect(() => {
     if (!open || !trigger.current) return;
     const rect = trigger.current.getBoundingClientRect(), height = options.length * 36 + 8;
+    openedAt.current = { top: rect.top, left: rect.left };
     setPosition({ left: Math.max(8, Math.min(rect.right - 200, window.innerWidth - 208)), top: rect.bottom + height + 8 < window.innerHeight ? rect.bottom + 4 : Math.max(8, rect.top - height - 4) });
     menu.current?.querySelector<HTMLElement>("button")?.focus();
   }, [open, options.length]);
   useEffect(() => {
     if (!open) return;
     const down = (event: MouseEvent) => { if (!menu.current?.contains(event.target as Node) && !trigger.current?.contains(event.target as Node)) setOpen(false); };
-    const scroll = () => setOpen(false);
-    document.addEventListener("mousedown", down); window.addEventListener("scroll", scroll, true); window.addEventListener("resize", scroll);
-    return () => { document.removeEventListener("mousedown", down); window.removeEventListener("scroll", scroll, true); window.removeEventListener("resize", scroll); };
+    const scroll = () => {
+      const rect = trigger.current?.getBoundingClientRect();
+      if (!rect || rect.top !== openedAt.current.top || rect.left !== openedAt.current.left) setOpen(false);
+    };
+    const resize = () => setOpen(false);
+    document.addEventListener("mousedown", down); window.addEventListener("scroll", scroll, true); window.addEventListener("resize", resize);
+    return () => { document.removeEventListener("mousedown", down); window.removeEventListener("scroll", scroll, true); window.removeEventListener("resize", resize); };
   }, [open]);
   return <><button ref={trigger} type="button" className="icon-btn su-more" disabled={disabled} aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => open ? close() : setOpen(true)}><MoreHorizontal className="ico" /></button>{open && createPortal(<div ref={menu} className="su-action-menu" role="menu" aria-label={label} style={position} onKeyDown={event => {
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); }
