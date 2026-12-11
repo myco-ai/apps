@@ -1,0 +1,18 @@
+{
+  "id": "myco/code-quest",
+  "name": "编程闯关",
+  "version": "1.0.0",
+  "kind": "custom",
+  "category": "game",
+  "icon": "icon.svg",
+  "description": "用顺序指令、有限循环和条件让网格机器人到达信标。单步调试、设计关卡、记录本机进度，也可请 Agent 生成关卡和分层提示。",
+  "permissions": ["send"],
+  "data": {
+    "challenges": {
+      "fields": {
+        "title": "text", "map": "text", "direction": "number",
+        "intro": "text", "hints": "multi", "solution": "text"
+      }
+    }
+  }
+}

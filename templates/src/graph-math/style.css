@@ -1,0 +1,48 @@
+.graph-app { height: 100%; overflow: auto; padding: 22px clamp(14px, 3vw, 42px) 28px; }
+.graph-header, .graph-workspace { max-width: 1220px; margin-inline: auto; }
+.graph-header, .graph-title, .graph-section-head, .graph-actions, .graph-examples { display: flex; align-items: center; gap: 8px; }
+.graph-header, .graph-section-head { justify-content: space-between; }
+.graph-header { margin-bottom: 18px; }
+.graph-title { gap: 11px; }
+.graph-title h1 { font-size: clamp(21px, 3vw, 27px); margin: 0; letter-spacing: -.025em; }
+.graph-workspace { display: grid; grid-template-columns: minmax(240px, .35fr) minmax(0, 1fr); align-items: start; gap: 14px; }
+.graph-content { display: grid; min-width: 0; gap: 12px; }
+.graph-card { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.graph-controls, .graph-data, .graph-agent { padding: 15px; }
+.graph-app h2, .graph-label { margin: 0; font-size: 13px; font-weight: 670; }
+.graph-label { display: block; margin-bottom: 7px; }
+.graph-formula { display: flex; align-items: center; gap: 7px; font: 15px ui-monospace, monospace; }
+.graph-formula span { flex: none; }
+.graph-formula input { font-family: inherit; min-width: 0; }
+.graph-meta, .graph-footer { color: var(--muted); font-size: 12px; margin: 7px 0 0; }
+.graph-error { color: var(--red); font-size: 12px; margin-top: 7px; }
+.graph-examples { margin: 11px 0; flex-wrap: wrap; }
+.graph-controls hr { border: 0; border-top: 1px solid var(--line2); margin: 16px 0; }
+.graph-range { display: grid; grid-template-columns: 18px minmax(0, 1fr) 38px; align-items: center; gap: 8px; margin: 12px 0; font: 13px ui-monospace, monospace; }
+.graph-range input { width: 100%; accent-color: var(--accent); margin: 0; }
+.graph-range output { text-align: right; }
+.graph-save { display: flex; align-items: center; gap: 5px; }
+.graph-save input { min-width: 0; font-size: 13px; }
+.graph-list { list-style: none; padding: 0; margin: 7px 0 0; max-height: 132px; overflow-y: auto; }
+.graph-list button { width: 100%; height: auto; min-height: 30px; overflow-wrap: anywhere; text-align: left; }
+.graph-plot-card canvas { display: block; width: 100%; height: clamp(290px, 44vh, 490px); cursor: grab; touch-action: none; }
+.graph-plot-card canvas:active { cursor: grabbing; }
+.graph-plot-card canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.graph-section-head { padding: 9px 13px; border-bottom: 1px solid var(--line); }
+.graph-actions .btn { width: 32px; justify-content: center; padding: 0; }
+.graph-footer { margin: 0; padding: 8px 13px; border-top: 1px solid var(--line); min-height: 35px; }
+.graph-data { overflow-x: auto; }
+.graph-data table { width: 100%; border-collapse: collapse; text-align: center; font: 12px ui-monospace, monospace; margin-top: 9px; }
+.graph-data th, .graph-data td { padding: 6px 2px; border: 1px solid var(--line2); overflow-wrap: anywhere; }
+.graph-data th { background: var(--bg2); font-weight: 550; }
+.graph-explanation { margin: 10px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.graph-app .btn:disabled { opacity: .45; }
+@media (max-width: 680px) {
+  .graph-workspace { grid-template-columns: minmax(0, 1fr); }
+  .graph-controls, .graph-data, .graph-agent { padding: 12px; }
+  .graph-range { margin: 8px 0; }
+  .graph-plot-card canvas { height: 310px; }
+}
+
+.graph-agent-form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.graph-agent-form .fi { flex: 1 1 170px; min-width: 0; }

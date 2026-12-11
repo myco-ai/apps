@@ -1,0 +1,10 @@
+{
+  "en": {
+    "name": "Function plotter",
+    "description": "Plot a function, move its parameter sliders, zoom and pan, and inspect a table of values. Save plots locally, export a PNG, or ask an agent for a guided experiment."
+  },
+  "zh": {
+    "name": "函数画板",
+    "description": "绘制单变量函数，拖动参数滑杆、缩放和平移坐标系，查看数值表。保存本机画板、导出 PNG，或请 Agent 设计实验并讲解。"
+  }
+}

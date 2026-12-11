@@ -1,0 +1,18 @@
+{
+  "id": "myco/graph-math",
+  "name": "函数画板",
+  "version": "1.0.0",
+  "kind": "custom",
+  "category": "tools",
+  "icon": "icon.svg",
+  "description": "绘制单变量函数，拖动参数滑杆、缩放和平移坐标系，查看数值表。保存本机画板、导出 PNG，或请 Agent 设计实验并讲解。",
+  "permissions": ["download", "send"],
+  "data": {
+    "experiments": {
+      "fields": {
+        "title": "text", "expression": "text",
+        "a": "number", "b": "number", "c": "number", "explanation": "text"
+      }
+    }
+  }
+}
