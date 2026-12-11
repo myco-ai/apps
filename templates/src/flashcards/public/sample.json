@@ -1,0 +1,132 @@
+{
+  "decks": [
+    {
+      "id": "reading",
+      "title": "阅读词汇",
+      "description": "从短句出发，把熟悉的词真正记住。"
+    },
+    {
+      "id": "learning",
+      "title": "学习如何学习",
+      "description": "把讲解拆成一个个可回想的问题。"
+    },
+    {
+      "id": "travel",
+      "title": "旅行表达",
+      "description": "下次旅途前，再练习一次。"
+    }
+  ],
+  "cards": [
+    {
+      "id": "word-1",
+      "deck": "reading",
+      "kind": "word",
+      "front": "recall",
+      "back": "回想；回忆起",
+      "phonetic": "/rɪˈkɔːl/",
+      "example": "Close the book and recall one useful idea.",
+      "source": "原创练习",
+      "tags": [
+        "阅读"
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "word-2",
+      "deck": "reading",
+      "kind": "word",
+      "front": "curious",
+      "back": "好奇的；求知的",
+      "phonetic": "/ˈkjʊriəs/",
+      "example": "A curious question can start a good conversation.",
+      "source": "原创练习",
+      "tags": [
+        "阅读"
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "word-3",
+      "deck": "reading",
+      "kind": "word",
+      "front": "adapt",
+      "back": "适应；调整",
+      "phonetic": "/əˈdæpt/",
+      "example": "We adapt our plan when new facts arrive.",
+      "source": "原创练习",
+      "tags": [
+        "阅读"
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "word-4",
+      "deck": "reading",
+      "kind": "word",
+      "front": "steady",
+      "back": "稳定的；持续的",
+      "phonetic": "/ˈstedi/",
+      "example": "Small, steady steps make a difficult task easier.",
+      "source": "原创练习",
+      "tags": [
+        "阅读"
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "word-5",
+      "deck": "reading",
+      "kind": "word",
+      "front": "notice",
+      "back": "注意到；察觉",
+      "phonetic": "/ˈnəʊtɪs/",
+      "example": "Notice how the meaning changes with the context.",
+      "source": "原创练习",
+      "tags": [
+        "阅读"
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "word-6",
+      "deck": "reading",
+      "kind": "word",
+      "front": "explain",
+      "back": "解释；说明",
+      "phonetic": "/ɪkˈspleɪn/",
+      "example": "Explain the idea using a simple example.",
+      "source": "原创练习",
+      "tags": [
+        "阅读"
+      ],
+      "language": "en-US"
+    },
+    {
+      "id": "question-1",
+      "deck": "learning",
+      "kind": "question",
+      "front": "为什么要先回想再翻面？",
+      "back": "主动提取让你发现自己真正记住了什么。",
+      "example": "一次只练习一个要点。",
+      "language": "zh-CN"
+    },
+    {
+      "id": "question-2",
+      "deck": "learning",
+      "kind": "question",
+      "front": "忘记了一张卡，下一步是什么？",
+      "back": "重新看懂答案，稍后再回想，而不是把它当成失败。",
+      "example": "一次只练习一个要点。",
+      "language": "zh-CN"
+    },
+    {
+      "id": "phrase-1",
+      "deck": "travel",
+      "kind": "word",
+      "front": "Could you show me the way?",
+      "back": "可以给我指路吗？",
+      "example": "Excuse me, could you show me the way to the station?",
+      "language": "en-US"
+    }
+  ]
+}

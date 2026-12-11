@@ -1,0 +1,24 @@
+{
+  "id": "myco/flashcards",
+  "name": "记忆卡",
+  "version": "1.0.0",
+  "kind": "custom",
+  "category": "tools",
+  "icon": "icon.svg",
+  "description": "把单词和讲解变成可以记住的卡片：卡组、单词／音标／释义／例句、SM-2间隔复习、每日新词与复习目标、设备本地语音朗读；导入CSV和Anki文本，导出JSON备份。卡片可协作，个人学习进度只保存在当前设备。",
+  "permissions": ["download", "send"],
+  "requires": { "hub": "0.22.1" },
+  "data": {
+    "decks": {
+      "fields": {
+        "title": "text", "description": "text", "archived": "bool", "created": "datetime", "by": "person"
+      }
+    },
+    "cards": {
+      "fields": {
+        "deck": "text", "kind": "select", "front": "text", "back": "markdown", "phonetic": "text", "example": "text",
+        "source": "text", "tags": "multi", "language": "text", "suspended": "bool", "created": "datetime", "by": "person"
+      }
+    }
+  }
+}
