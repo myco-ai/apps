@@ -9,6 +9,16 @@
       "description": "把便签、文本、图片和视频连成工作流，使用自己的生成服务密钥，与协作者共享节点和结果。"
     }
   },
+  "myco/api-lab": {
+    "en": {
+      "name": "API Lab",
+      "description": "Keep local request collections, manually send anonymous HTTP or host Bearer read-only requests, and inspect status, duration and formatted responses. Private parameters and responses stay local; agents provide non-sensitive templates only."
+    },
+    "zh": {
+      "name": "接口调试",
+      "description": "整理本机请求集合，手动发送匿名 HTTP 或宿主 Bearer 只读请求，查看状态、耗时与格式化响应。私密参数和响应不共享；agent 只提供非敏感模板。"
+    }
+  },
   "myco/arcade": {
     "en": {
       "name": "Arcade Emulator",
@@ -427,6 +437,16 @@
     "zh": {
       "name": "日历",
       "description": "管理自己的工作与生活日程：月、周、日视图，点击日期新建，拖动改期，全天与重复日程，搜索和日历导出。与 agent 一起安排；预约管理放在次级入口。"
+    }
+  },
+  "myco/schema-studio": {
+    "en": {
+      "name": "Schema Studio",
+      "description": "Draw tables, columns, primary and foreign keys, connect columns and validate relationships. Review and export PostgreSQL DDL, SVG images and JSON. Agents can design schemas and explain constraints; no live database connection."
+    },
+    "zh": {
+      "name": "数据库建模",
+      "description": "手工绘制表、列、主外键关系，拖动连线并校验约束，审阅和导出PostgreSQL DDL、SVG图片与JSON。agent可生成结构并解释约束；不连接真实数据库。"
     }
   },
   "myco/server-console": {
