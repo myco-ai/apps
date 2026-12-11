@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Archive, ArrowLeft, Bot, ChevronLeft, ChevronRight, CircleCheck, Copy, Download, Ellipsis, ExternalLink, Highlighter,
-  Inbox, Clock, NotebookPen, Plus, RefreshCw, Sparkles, Star, Tag, Trash2, Type, X,
+  Inbox, Clock, Link2, NotebookPen, Plus, RefreshCw, Sparkles, Star, Tag, Trash2, Type, X,
 } from "lucide-react";
 import { t as uiText } from "../_lib/i18n";
 import { save } from "../_lib/myco";
@@ -18,6 +18,7 @@ import { highlightsMarkdown, stamp } from "./io";
 import { Pop, SiteMark, copy, fullDate, isTyping, local, mins, rectOf, when, type Anchor } from "./ui";
 import { ProcessDot, statusText, type Act } from "./library";
 import { canFetch, suggestedNotIn } from "./process";
+import { copyReadingLink } from "./links";
 
 export type ReaderPrefs = { font: "serif" | "sans"; size: number; leading: number; width: "narrow" | "medium" | "wide"; theme: "auto" | "paper" | "sepia" | "night" };
 const PREFS: ReaderPrefs = { font: "serif", size: 18, leading: 1.75, width: "medium", theme: "auto" };
@@ -25,11 +26,11 @@ const COLOR_NAME: Record<HighlightColor, string> = { yellow: "黄", green: "绿"
 const colorLabel = (c: HighlightColor) => uiText(COLOR_NAME[c]);
 
 type Props = {
-  id: string; me: string; prev: ArticleRec | null; next: ArticleRec | null; focus?: string | null;
+  id: string; me: string; prev: ArticleRec | null; next: ArticleRec | null; focus?: string | null; focusRequest?: number;
   onClose: () => void; onGo: (id: string) => void; onAct: (act: Act, at?: Anchor) => void; onAsk: (ids: string[]) => void; onFetch: (id: string) => void;
 };
 
-export function Reader({ id, me, prev, next, focus, onClose, onGo, onAct, onAsk, onFetch }: Props) {
+export function Reader({ id, me, prev, next, focus, focusRequest, onClose, onGo, onAct, onAsk, onFetch }: Props) {
   const a = articles.get(id);
   const [prefs, setPrefsState] = useState<ReaderPrefs>(() => ({ ...PREFS, ...local.get<Partial<ReaderPrefs>>("reader", {}) }));
   const setPrefs = (p: Partial<ReaderPrefs>) => { const v = { ...prefs, ...p }; setPrefsState(v); local.set("reader", v); };
@@ -80,9 +81,14 @@ export function Reader({ id, me, prev, next, focus, onClose, onGo, onAct, onAsk,
   useEffect(() => { if (!resumed) return; const t = window.setTimeout(() => setResumed(0), 7000); return () => window.clearTimeout(t); }, [resumed]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!focus || !md) return;
-    const t = window.setTimeout(() => jumpTo(focus), 80);
+    const t = window.setTimeout(() => {
+      if (!jumpTo(focus)) {
+        setPanel(true);
+        kit.flash(uiText("这条划线在当前正文里找不到，已显示保存的笔记"));
+      }
+    }, 80);
     return () => window.clearTimeout(t);
-  }, [focus, md]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [focus, md, focusRequest]); // eslint-disable-line react-hooks/exhaustive-deps
   const saveTimer = useRef(0);
   const lastSaved = useRef(num(a?.data.progress));
   const persist = useCallback((p: number) => {
@@ -130,11 +136,13 @@ export function Reader({ id, me, prev, next, focus, onClose, onGo, onAct, onAsk,
   };
   const jumpTo = (hid: string) => {
     const m = body.current?.querySelector(`mark[data-id="${CSS.escape(hid)}"]`) as HTMLElement | null;
-    if (!m || !scroller.current) return;
-    scroller.current.scrollTo({ top: m.offsetTop - scroller.current.clientHeight / 3, behavior: "smooth" });
+    if (!m || !scroller.current) return false;
+    const s = scroller.current;
+    s.scrollTo({ top: s.scrollTop + m.getBoundingClientRect().top - s.getBoundingClientRect().top - s.clientHeight / 3, behavior: "smooth" });
     m.classList.add("is-flash");
     window.setTimeout(() => m.classList.remove("is-flash"), 1200);
     if (window.innerWidth <= 1000) setPanel(false);
+    return true;
   };
   const exportHighlights = async () => {
     const name = `${titleOf(a!.data).replace(/[\\/:*?"<>|]+/g, " ").slice(0, 60).trim() || "highlights"} ${stamp()}.md`;
@@ -179,6 +187,7 @@ export function Reader({ id, me, prev, next, focus, onClose, onGo, onAct, onAsk,
           <button type="button" className="icon-btn" title={uiText("回到列表 (Esc)")} aria-label={uiText("回到列表")} onClick={onClose}><ArrowLeft className="ico" /></button>
           <div className="rd-bar-title">{scrolled ? titleOf(d) : ""}</div>
           <span className="rd-pct" aria-label={uiText("读到 {0}%", Math.round(pct * 100))}>{md ? `${Math.round(pct * 100)}%` : ""}</span>
+          <button type="button" className="icon-btn rd-copy-link" title={uiText("复制文章直达链接")} aria-label={uiText("复制文章直达链接")} onClick={() => void copyReadingLink(id)}><Link2 className="ico" /></button>
           <button type="button" className="icon-btn" title={uiText("排版 (+ / -)")} aria-label={uiText("排版")} onClick={(e) => setPop({ kind: "appearance", at: rectOf(e.currentTarget) })}><Type className="ico" /></button>
           <button type="button" className={`icon-btn${panel ? " is-on" : ""}`} title={uiText("划线与笔记 (Shift+H)")} aria-label={uiText("划线与笔记")} aria-pressed={panel} onClick={() => { setPanel(!panel); local.set("panel", !panel); }}>
             <Highlighter className="ico" />{hs.length ? <span className="rl-badge">{hs.length}</span> : null}
@@ -251,6 +260,7 @@ export function Reader({ id, me, prev, next, focus, onClose, onGo, onAct, onAsk,
         <Pop at={pop.at} align="right" width={230} onClose={() => setPop(null)}>
           <div className="menu">
             <a className="menu-item" href={str(d.url)} target="_blank" rel="noreferrer noopener" onClick={() => setPop(null)}><ExternalLink className="ico" /><span>{uiText("打开原网页")}</span><kbd>O</kbd></a>
+            <button type="button" className="menu-item rd-menu-copy-link" onClick={() => { setPop(null); void copyReadingLink(id); }}><Link2 className="ico" /><span>{uiText("复制文章直达链接")}</span></button>
             <button type="button" className="menu-item" onClick={() => { setPop(null); void copy(str(d.url)).then((ok) => kit.flash(ok ? uiText("链接已复制") : uiText("复制不了"))); }}><Copy className="ico" /><span>{uiText("复制链接")}</span></button>
             {d.status !== "later" && <button type="button" className="menu-item" onClick={() => { setPop(null); onAct("later"); }}><Clock className="ico" /><span>{uiText("稍后读")}</span><kbd>L</kbd></button>}
             <button type="button" className="menu-item" onClick={() => { setPop(null); onAct("edit"); }}><NotebookPen className="ico" /><span>{uiText("编辑标题和备注…")}</span></button>
@@ -329,6 +339,7 @@ function MarkPop({ at, h, editing, onClose }: { at: Anchor; h: HighlightRec; edi
         <span className="rd-sep" />
         {!edit && <button type="button" className="rd-poptool" onClick={() => setEdit(true)}><NotebookPen className="ico" /><span>{uiText("笔记")}</span></button>}
         <button type="button" className="rd-poptool" title={uiText("复制")} aria-label={uiText("复制")} onClick={() => { void copy(str(h.data.text)).then((ok) => kit.flash(ok ? uiText("已复制") : uiText("复制不了"))); }}><Copy className="ico" /></button>
+        <button type="button" className="rd-poptool rd-copy-highlight" title={uiText("复制划线直达链接")} aria-label={uiText("复制划线直达链接")} onClick={() => void copyReadingLink(str(h.data.article), h.id)}><Link2 className="ico" /></button>
         <button type="button" className="rd-poptool is-danger" title={uiText("删除划线")} aria-label={uiText("删除划线")} onClick={() => {
           const saved = h.data;
           void kit.track(highlights.remove(h.id));
@@ -369,7 +380,7 @@ function Panel({ id, hs, onJump, onClose, onExport }: { id: string; hs: Highligh
                 onKeyDown={(e) => { if ((e.key === "Enter" && (e.metaKey || e.ctrlKey)) || e.key === "Escape") { e.preventDefault(); (e.target as HTMLTextAreaElement).blur(); } }} />
             ) : str(h.data.note) ? <button type="button" className="rd-hl-note" onClick={() => { setDraft(str(h.data.note)); setEditing(h.id); }}>{str(h.data.note)}</button>
               : <button type="button" className="rd-hl-add" onClick={() => { setDraft(""); setEditing(h.id); }}><NotebookPen className="ico" />{uiText("写笔记")}</button>}
-            <div className="rd-hl-meta">{[str(h.data.by), when(h.data.created)].filter(Boolean).join(" · ")}</div>
+            <div className="rd-hl-meta"><span>{[str(h.data.by), when(h.data.created)].filter(Boolean).join(" · ")}</span><button type="button" className="icon-btn" title={uiText("复制划线直达链接")} aria-label={uiText("复制划线直达链接")} onClick={() => void copyReadingLink(id, h.id)}><Link2 className="ico" /></button></div>
           </div>
         ))}
       </div>

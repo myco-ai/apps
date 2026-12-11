@@ -9,8 +9,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { mount, useKit, Toast } from "../_lib/appkit";
 import { t as uiText } from "../_lib/i18n";
+import { subscribeAppRoute } from "../_lib/page-route";
 import {
-  articles, kit, list, readStateOf, removeArticle, restoreArticle, saveLink, str, texts, titleOf, type ArticleRec, type Status,
+  articles, highlights, kit, list, readStateOf, removeArticle, restoreArticle, saveLink, str, texts, titleOf, type ArticleRec, type Status,
 } from "./model";
 import { parseUrls } from "./io";
 import {
@@ -22,6 +23,7 @@ import { Reader } from "./reader";
 import { AddDialog, DigestDialog, EditDialog, ExportDialog, ImportDialog, KeysDialog } from "./dialogs";
 import { askAgent, canFetch, fetchHere } from "./process";
 import { copy, isTyping, local, useNarrow, type Anchor } from "./ui";
+import { readingFragment, readingRoute, resolveReadingRoute } from "./route";
 
 type DialogKind = null | { kind: "add"; text?: string } | { kind: "import" | "export" | "digest" | "keys" } | { kind: "edit"; id: string };
 
@@ -32,6 +34,7 @@ function App() {
   const [nav, setNavState] = useState<Nav>(() => local.get<Nav>("nav", { kind: "inbox" }));
   const [open, setOpen] = useState<string | null>(null);
   const [focusHl, setFocusHl] = useState<string | null>(null);
+  const [focusRequest, setFocusRequest] = useState(0);
   const [q, setQ] = useState("");
   const [sort, setSortState] = useState<Sort>(() => local.get<Sort>("sort", "added-desc"));
   const [filters, setFilters] = useState<Filters>({});
@@ -48,7 +51,33 @@ function App() {
   const lastClicked = useRef<string | null>(null);
   const stale = useStale();
 
-  const setNav = (n: Nav) => { setNavState(n); local.set("nav", n); setSel([]); setSelecting(false); setCursor(-1); setFilters({}); setQ(""); setDrawer(false); setOpen(null); };
+  const replaceRoute = (id?: string, hid?: string) => {
+    history.replaceState(history.state, "", location.pathname + location.search + (id ? readingFragment(id, hid) : ""));
+  };
+  useEffect(() => {
+    const navigate = () => {
+      try {
+        const route = readingRoute(location.hash);
+        if (!route) { setOpen(null); setFocusHl(null); return; }
+        try { resolveReadingRoute(route, articles.rows, highlights.rows); }
+        catch (error) {
+          if ((error as Error).message !== "highlight_not_found") throw error;
+          setOpen(route.article); setFocusHl(null); replaceRoute(route.article);
+          kit.flash(uiText("找不到这条划线，已打开原文章"));
+          return;
+        }
+        setOpen(route.article); setFocusHl(route.highlight || null);
+        setFocusRequest(value => value + 1); setMenu(null); setDrawer(false); setDialog(null);
+      } catch {
+        setOpen(null); setFocusHl(null); replaceRoute();
+        kit.flash(uiText("找不到这篇文章"));
+      }
+    };
+    navigate();
+    return subscribeAppRoute(navigate);
+  }, []);
+
+  const setNav = (n: Nav) => { setNavState(n); local.set("nav", n); setSel([]); setSelecting(false); setCursor(-1); setFilters({}); setQ(""); setDrawer(false); setOpen(null); replaceRoute(); };
   const setSort = (s: Sort) => { setSortState(s); local.set("sort", s); };
   const setLayout = (l: "list" | "cards") => { setLayoutState(l); local.set("layout", l); };
 
@@ -70,7 +99,7 @@ function App() {
   };
   const remove = async (ids: string[]) => {
     const saved = await Promise.all(ids.map((id) => removeArticle(id)));
-    if (open && ids.includes(open)) setOpen(null);
+    if (open && ids.includes(open)) { setOpen(null); replaceRoute(); }
     setSel([]);
     kit.flash(ids.length === 1 ? uiText("已删除：{0}", titleOf(saved[0].article?.data || {})) : uiText("已删除 {0} 篇", ids.length), () => saved.forEach(restoreArticle));
   };
@@ -103,7 +132,7 @@ function App() {
     const r = el.getBoundingClientRect();
     return { x: r.right - 260, y: r.top + 8, w: 0, h: r.height - 16 };
   };
-  const openArticle = (id: string, hid?: string) => { setOpen(id); setFocusHl(hid || null); setMenu(null); setDrawer(false); };
+  const openArticle = (id: string, hid?: string) => { setOpen(id); setFocusHl(hid || null); setFocusRequest(value => value + 1); setMenu(null); setDrawer(false); replaceRoute(id, hid); };
   const afterSave = (ids: string[], fresh: string[], opts: { fetch: boolean; agent: boolean }) => {
     kit.flash(ids.length === 1 ? (fresh.length ? uiText("已保存") : uiText("已经存过，放回收件箱了")) : uiText("已保存 {0} 篇", ids.length));
     void (async () => {
@@ -191,7 +220,7 @@ function App() {
     const prev = i > 0 ? articles.get(ids[i - 1]) : null, next = i >= 0 && i < ids.length - 1 ? articles.get(ids[i + 1]) : null;
     return (
       <div className="app rl is-reading">
-        <Reader key={open} id={open} me={me} prev={prev} next={next} focus={focusHl} onClose={() => { setOpen(null); setCursor(Math.max(0, rows.findIndex((r) => r.id === open))); }}
+        <Reader key={open} id={open} me={me} prev={prev} next={next} focus={focusHl} focusRequest={focusRequest} onClose={() => { setOpen(null); setFocusHl(null); replaceRoute(); setCursor(Math.max(0, rows.findIndex((r) => r.id === open))); }}
           onGo={(id) => openArticle(id)} onAct={(a, at) => act(a, [open], at)} onAsk={(ids2) => void ask(ids2)} onFetch={(id) => void fetchOne(id)} />
         {tagPop && <TagsFor pop={tagPop} onClose={() => setTagPop(null)} />}
         {dialog?.kind === "edit" && <EditDialog id={dialog.id} onClose={() => setDialog(null)} />}

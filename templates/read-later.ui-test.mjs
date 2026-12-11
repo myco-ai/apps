@@ -34,14 +34,15 @@ const bridge = (opts) => `<script>(() => {
   document.documentElement.style.colorScheme = theme;
   const recs = {}; let seq = 0; const subs = []; const prefs = new Set();
   for (const [c, list] of Object.entries(${JSON.stringify(opts.sample)})) for (const r of list) { const { id, ...data } = r; recs[c + "/" + id] = { collection: c, id, data, version: 1 }; }
-  window.__writes = []; window.__downloads = []; window.__sent = [];
+  window.__writes = []; window.__downloads = []; window.__sent = []; window.__clipboard = [];
+  Object.defineProperty(navigator, "clipboard", { value: { writeText: async text => { window.__clipboard.push(text); } }, configurable: true });
   const fire = (c) => subs.forEach((f) => f(c));
   window.__agentPut = (c, id, data) => { const cur = recs[c + "/" + id]; const r = { collection: c, id, data, version: (cur ? cur.version : 0) + 1 }; recs[c + "/" + id] = r; seq++; fire({ seq, collection: c, record: id, op: "put", data, version: r.version, by: "reader-agent" }); };
   window.__recs = recs;
   window.myco = {
     features: ["preferences", "data-query"${opts.send ? ', "page-handler"' : ""}],
     preferences: { language, theme },
-    ready: Promise.resolve({ page: { id: "pg_demo", name: "Read later" }, me: { name: "alex", can_edit: true }, preferences: { language, theme } }),
+    ready: Promise.resolve({ page: { id: "pg_demo", name: "Read later", url: "https://workspace.example/pages/pg_demo" }, me: { name: "alex", can_edit: true }, preferences: { language, theme } }),
     on: (ev, f) => { if (ev === "preferences") { prefs.add(f); return () => prefs.delete(f); } return () => {}; },
     data: {
       list: async (c) => ({ records: Object.values(recs).filter((r) => !c || r.collection === c).map((r) => ({ ...r, data: JSON.parse(JSON.stringify(r.data)) })), seq }),
@@ -80,7 +81,7 @@ const outside = [];
 // Fixed clock: sample dates read the same in every run.
 const NOW = new Date("2026-12-07T20:30:00+08:00").getTime();
 
-async function open({ width = 1280, height = 820, lang = "zh", theme = "light", send = false, mobile = false } = {}) {
+async function open({ width = 1280, height = 820, lang = "zh", theme = "light", send = false, mobile = false, fragment = "" } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: Number(process.env.SHOT_SCALE || 1), colorScheme: theme === "dark" ? "light" : "dark", hasTouch: mobile, isMobile: mobile });
   await ctx.addInitScript(`{ const N = ${NOW}; const D = Date; class FD extends D { constructor(...a) { super(...(a.length ? a : [N + (D.now() - window.__t0)])); } static now() { return N + (D.now() - window.__t0); } } window.__t0 = D.now(); Date = FD; }`);
   const page = await ctx.newPage();
@@ -88,8 +89,8 @@ async function open({ width = 1280, height = 820, lang = "zh", theme = "light", 
   page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(`${lang}/${theme}/${width} console: ${m.text()}`); });
   page.on("response", (r) => { if (r.status() >= 400 && !r.url().endsWith("/favicon.ico")) errors.push(`${r.status()} ${r.url()}`); });
   page.on("request", (r) => { if (!r.url().startsWith("http://127.0.0.1") && !r.url().startsWith("data:")) outside.push(r.url()); });
-  await page.goto(`${base}?myco_lang=${lang}&theme=${theme}${send ? "&send=1" : ""}`);
-  await page.locator(".rl-side, .rl-main").first().waitFor();
+  await page.goto(`${base}?myco_lang=${lang}&theme=${theme}${send ? "&send=1" : ""}${fragment}`);
+  await page.locator(".rl-side, .rl-main, .rd-main").first().waitFor();
   return { page, ctx };
 }
 const shot = (page, name) => page.screenshot({ path: join(shots, name + ".png") });
@@ -317,6 +318,57 @@ for (const [lang, theme] of [["zh", "light"], ["en", "dark"]]) {
   await page.waitForTimeout(150);
   assert(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), "reader fits a phone");
   await shot(page, `phone-reader-${lang}-${theme}`);
+  await ctx.close();
+}
+
+// ---- canonical article/highlight links, including repeated host opens ----
+for (const [width, lang, theme] of [[1280, "zh", "light"], [1280, "en", "dark"], [390, "zh", "light"], [390, "en", "dark"]]) {
+  const article = sample.articles.find(a => a.url.includes("error-messages")).id;
+  const highlight = sample.highlights.find(h => h.article === article).id;
+  const fragment = "#article?" + new URLSearchParams({ id: article, highlight });
+  const { page, ctx } = await open({ width, lang, theme, mobile: width === 390, fragment });
+  await page.locator(`mark[data-id="${highlight}"].is-flash`).first().waitFor();
+  const visibleMark = () => page.waitForFunction(hid => {
+    const mark = document.querySelector(`mark[data-id="${hid}"]`), scroll = document.querySelector(".rd-scroll");
+    if (!mark || !scroll) return false;
+    const a = mark.getBoundingClientRect(), b = scroll.getBoundingClientRect();
+    return a.top >= b.top && a.bottom <= b.bottom;
+  }, highlight);
+  await visibleMark();
+  await page.locator(`mark[data-id="${highlight}"]`).first().click();
+  await page.locator(".rd-markpop .rd-copy-highlight").click();
+  assert.equal(await page.evaluate(() => window.__clipboard.at(-1)), "https://workspace.example/pages/pg_demo" + fragment, "copy contains the canonical page and exact saved highlight");
+  await page.keyboard.press("Escape");
+  await page.locator(".rd-scroll").evaluate(el => { el.scrollTop = 0; });
+  await page.evaluate(() => window.postMessage({ myco: "page-route", fragment: location.hash }, "*"));
+  await visibleMark();
+  await shot(page, `direct-highlight-${width}-${lang}-${theme}`);
+  await page.evaluate(() => window.dispatchEvent(new MessageEvent("message", { source: null, data: { myco: "page-route", fragment: "#article?id=missing" } })));
+  assert.equal(new URL(page.url()).hash, fragment, "an unrelated window cannot navigate the app");
+  await page.evaluate(() => { location.hash = "#article?id=" + new URLSearchParams(location.hash.split("?")[1]).get("id") + "&highlight=missing"; });
+  await page.waitForFunction(() => !location.hash.includes("highlight="));
+  assert.equal(await page.locator(".rd-title").count(), 1, "deleted highlight falls back to its existing article");
+  await page.evaluate(id => { window.__agentPut("highlights", "hl-orphan", { article: id, text: "A quotation missing from the current copy.", note: "Keep this saved note", color: "yellow" }); location.hash = "#article?id=" + id + "&highlight=hl-orphan"; }, article);
+  await page.locator(".rd-panel").waitFor();
+  assert.match(await text(page, ".rd-panel"), /Keep this saved note/);
+  await page.evaluate(() => { location.hash = "#article?id=missing"; });
+  await page.locator(".rl-main").waitFor();
+  assert.equal(new URL(page.url()).hash, "", "a missing article returns to the library");
+  const length = await page.evaluate(() => history.length);
+  await page.locator(`.rl-row[data-id="${article}"]`).click();
+  await page.locator(".rd-main").waitFor();
+  assert.equal(new URL(page.url()).hash, "#article?id=" + article);
+  if (width > 600) await page.locator(".rd-copy-link").click();
+  else {
+    await page.locator('.rd-bar button[aria-label="' + (lang === "en" ? "More" : "更多") + '"]').click();
+    await page.locator(".pop .rd-menu-copy-link").click();
+  }
+  assert.equal(await page.evaluate(() => window.__clipboard.at(-1)), "https://workspace.example/pages/pg_demo#article?id=" + article);
+  await page.keyboard.press("Escape");
+  await page.locator(".rl-main").waitFor();
+  assert.equal(new URL(page.url()).hash, "");
+  assert.equal(await page.evaluate(() => history.length), length, "opening and closing details never add history entries");
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, "direct routes fit phones");
   await ctx.close();
 }
 

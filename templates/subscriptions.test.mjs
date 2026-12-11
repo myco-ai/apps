@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import { build } from "esbuild";
+
+const built = await build({ entryPoints: [new URL("./src/subscriptions/domain.ts", import.meta.url).pathname], bundle: true, write: false, format: "esm", platform: "node" });
+const d = await import("data:text/javascript;base64," + Buffer.from(built.outputFiles[0].text).toString("base64"));
+assert.equal(d.minorAmount("19.99", "USD"), 1999);
+assert.equal(d.minorAmount("0", "CNY"), 0);
+assert.equal(d.minorAmount(".5", "EUR"), 50);
+assert.equal(d.minorAmount("1999", "JPY"), 1999);
+assert.equal(d.minorAmount("1.234", "KWD"), 1234);
+for (const input of ["-1", "NaN", "Infinity", "1e2", "1,234", "1.001", "", "2.3.4", "9999999999999999999"]) assert.equal(d.minorAmount(input, "USD"), null, input);
+assert.equal(d.minorAmount("1.5", "JPY"), null);
+assert.equal(d.minorAmount("1", "XXX"), null);
+assert.equal(d.amountText(1001, "USD"), "10.01");
+assert.equal(d.amountText(1234, "KWD"), "1.234");
+for (const value of ["2026-13-01", "2026-02-29", "2026-04-31", "2026-00-10", "next Friday", "2026-1-2"]) assert.equal(d.validDate(value), false, value);
+assert.equal(d.validDate("2028-02-29"), true);
+assert.equal(d.daysBetween("2026-03-07", "2026-03-09"), 2, "DST does not change calendar-day comparisons");
+const draft = { name: "Example", amount: "10.50", currency: "USD", cycle: "monthly", next_date: "2026-01-31", status: "active", category: "Work", url: "https://example.com/account", note: "" };
+const plan = d.draftSubscription(draft, undefined, "2026-01-01T00:00:00Z");
+assert.equal(d.validateDraft(draft), null);
+assert.equal(d.readSubscription({ ...plan, amount_minor: "1050" }), null);
+assert.equal(d.readSubscription({ ...plan, next_date: "2026-13-40" }), null);
+assert.equal(d.readSubscription({ ...plan, amount_minor: -1 }), null);
+assert.equal(d.validateDraft({ ...draft, url: "javascript:alert(1)" }), "url");
+assert.equal(d.validateDraft({ ...draft, url: "https://user:example@example.com" }), "url");
+assert.equal(d.safeWebsite(""), "");
+assert.equal(d.nextRenewal(plan, "2026-01-31"), "2026-02-28");
+assert.equal(d.nextRenewal({ ...plan, next_date: "2026-02-28" }, "2026-02-28"), "2026-03-31");
+assert.equal(d.nextRenewal(plan, "2026-07-20"), "2026-07-31", "overdue dates do not remain overdue after explicit renewal");
+assert.equal(d.nextRenewal(plan, "2026-07-31"), "2026-08-31");
+assert.equal(d.nextRenewal({ ...plan, cycle: "yearly", next_date: "2027-02-28", anchor_date: "2024-02-29" }, "2027-02-28"), "2028-02-29");
+assert.equal(d.nextRenewal({ ...plan, cycle: "quarterly" }, "2026-01-31"), "2026-04-30");
+assert.equal(d.nextRenewal({ ...plan, cycle: "weekly" }, "2026-02-21"), "2026-02-28");
+assert.equal(d.draftSubscription({ ...draft, next_date: "2026-02-15" }, plan).anchor_date, "2026-02-15", "editing the date deliberately resets its anchor");
+const yen = d.draftSubscription({ ...draft, currency: "JPY", amount: "100", cycle: "yearly" });
+assert.deepEqual(d.yearlyTotals([plan, yen, { ...plan, status: "trial" }, { ...yen, status: "cancelled" }]), [
+  { currency: "JPY", minor: 100, count: 1 }, { currency: "USD", minor: 12600, count: 1 },
+]);
+for (const [date, bucket] of [["2026-02-01", "overdue"], ["2026-01-31", "week"], ["2026-01-24", "week"], ["2026-01-01", "month"], ["2025-12-01", "later"]]) assert.equal(d.renewalBucket(plan, date), bucket);
+assert.equal(d.renewalBucket({ ...plan, status: "cancelled" }, "2026-01-01"), null);
+console.log("PASS subscription minor units, currency isolation, validation, calendar anchors and renewal estimates");

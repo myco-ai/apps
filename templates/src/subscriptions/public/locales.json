@@ -1,0 +1,10 @@
+{
+  "zh": {
+    "name": "订阅管家",
+    "description": "手动管理 SaaS 和生活订阅：记录价格、续费日期和试用截止日，按币种查看在用订阅的年成本。与 agent 一起整理清单，提前安排续费或退订。不会代扣费或替你取消服务。"
+  },
+  "en": {
+    "name": "Subscriptions",
+    "description": "Track SaaS and everyday subscriptions by hand: prices, renewal dates and trial deadlines, with annualized costs separated by currency. Work with agents to organize the list. No charges or provider cancellations are performed."
+  }
+}
