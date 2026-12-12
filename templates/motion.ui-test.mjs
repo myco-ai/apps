@@ -92,6 +92,7 @@ try {
     "-filter_complex", "[0:v][1:v][2:v]concat=n=3:v=1[v]", "-map", "[v]", "-c:v", "libvpx", "-b:v", "300k", ref]);
   await page.locator('input[type=file][accept="video/*"]').setInputFiles(ref);
   await page.waitForFunction(() => document.querySelectorAll(".mo-ref-frames img").length > 0, null, { timeout: 60000 });
+  await page.waitForFunction(() => [...document.querySelectorAll(".mo-ref-frames img")].every((img) => img.complete && img.naturalWidth > 0));
   const shots = await page.$$eval(".mo-ref-frames figure", (fs) => fs.map((f) => {
     const img = f.querySelector("img"), c = document.createElement("canvas");
     c.width = 8; c.height = 8; const g = c.getContext("2d"); g.drawImage(img, 0, 0, 8, 8);
@@ -100,6 +101,8 @@ try {
   }));
   for (const c of ["red", "green", "blue"]) assert.ok(shots.some((x) => x.colour === c), `a frame of the ${c} shot: ${JSON.stringify(shots)}`);
   assert.ok(shots.some((x) => /00:02\.[0-9]/.test(x.time)) && shots.some((x) => /00:04\.[0-9]/.test(x.time)), `frames where shots change: ${JSON.stringify(shots)}`);
+  assert.ok(shots.some((x) => /00:02\.[0-9]/.test(x.time) && x.colour === "green"), `new green shot at the first cut: ${JSON.stringify(shots)}`);
+  assert.ok(shots.some((x) => /00:04\.[0-9]/.test(x.time) && x.colour === "blue"), `new blue shot at the second cut: ${JSON.stringify(shots)}`);
   assert.ok(await page.getByRole("button", { name: /让 agent 照着做|复制给 agent 的话/ }).isVisible());
 
   // ---- step 3: music (beats, cut on the beat), captions ----
