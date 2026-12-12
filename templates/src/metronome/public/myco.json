@@ -1,12 +1,23 @@
 {
   "id": "myco/metronome",
   "name": "节奏练习",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "kind": "custom",
   "category": "creative",
   "icon": "icon.svg",
   "description": "用速度、拍号、重音和分段预设安排音乐练习。前台 Web Audio 打拍，可视化拍点与本机音量控制；agent 可以生成练习计划。切换窗口或进入后台即停止，不支持后台保活。",
   "permissions": [],
-  "data": { "presets": { "fields": { "title": "text", "note": "text", "segments": "json", "count_in": "number" } } },
-  "requires": { "hub": "0.22.1" }
+  "data": {
+    "presets": {
+      "fields": {
+        "title": "text",
+        "note": "text",
+        "segments": "json",
+        "count_in": "number"
+      }
+    }
+  },
+  "requires": {
+    "hub": "0.22.1"
+  }
 }

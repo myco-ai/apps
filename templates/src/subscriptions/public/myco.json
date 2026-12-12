@@ -1,12 +1,14 @@
 {
   "id": "myco/subscriptions",
   "name": "订阅管家",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "kind": "custom",
   "category": "life",
   "icon": "icon.svg",
   "description": "手动管理 SaaS 和生活订阅：记录价格、续费日期和试用截止日，按币种查看在用订阅的年成本。与 agent 一起整理清单，提前安排续费或退订。不会代扣费或替你取消服务。",
-  "permissions": ["download"],
+  "permissions": [
+    "download"
+  ],
   "data": {
     "subscriptions": {
       "fields": {
@@ -26,5 +28,7 @@
       }
     }
   },
-  "requires": { "hub": "0.22.1" }
+  "requires": {
+    "hub": "0.22.1"
+  }
 }
