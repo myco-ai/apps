@@ -1,7 +1,7 @@
 {
   "id": "myco/focus",
   "name": "专注计时",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "kind": "custom",
   "category": "life",
   "icon": "icon.svg",

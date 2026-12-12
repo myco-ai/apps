@@ -1,7 +1,7 @@
 {
   "id": "myco/code-quest",
   "name": "编程闯关",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "kind": "custom",
   "category": "game",
   "icon": "icon.svg",

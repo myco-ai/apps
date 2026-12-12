@@ -1,7 +1,7 @@
 {
   "id": "myco/graph-math",
   "name": "函数画板",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "kind": "custom",
   "category": "tools",
   "icon": "icon.svg",
