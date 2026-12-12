@@ -1,4 +1,4 @@
-.PHONY: build test typecheck browser pack check
+.PHONY: build test typecheck browser pack check icons
 build:
 	cd templates && npm ci && npm run build
 typecheck:
@@ -10,4 +10,6 @@ browser:
 	node scripts/test-apps.mjs browser
 pack:
 	scripts/pack-apps.sh
-check: typecheck test
+icons:
+	python3 scripts/check-icons.py
+check: typecheck icons test

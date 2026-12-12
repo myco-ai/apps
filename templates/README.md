@@ -2,6 +2,8 @@
 
 Each `src/<app>` contains a React page and `public/` files: manifest, agent guide, sample records, localized metadata, SVG icon and light/dark screenshots. Shared page APIs and native bridge types are in `src/_lib`.
 
+Before creating `public/icon.svg`, use the [transparent 24×24 starter and icon checklist](../docs/app-icons.md). The host paints SVG alpha as a CSS mask; do not draw an opaque tile or hard-code colors. `make icons` validates icons; it also runs as part of `make check`.
+
 Run commands from the repository root:
 
 ```sh

@@ -13,6 +13,8 @@ make pack
 
 Sources stay in `templates/src/<app>`. Each app has `public/myco.json`, an agent guide, sample records, localized metadata, an SVG icon and screenshots. Bundles are generated into `dist/official`; release packages go to `dist/apps`. Generated files are not committed. See [agent instructions](AGENTS.md), [app development](templates/README.md), and the [migration and compatibility notes](docs/migration.md).
 
+App icons are transparent SVG alpha masks, with the host supplying color and the tile. Read the [icon format, starter and checks](docs/app-icons.md) before creating or replacing one; an opaque background hides its drawing. Python 3 is required for icon checks and packing.
+
 The SDK lives in `templates/src/_lib`; see [page-owned files](docs/page-files.md) for original media storage. Apps discover native capabilities with `myco.features`; a source SDK update never implies that an installed desktop or mobile host supports a new feature. See [declared computer capabilities](docs/app-permissions.md) for manifest groups, shared helpers and network destinations.
 
 ## Browser and host tests
