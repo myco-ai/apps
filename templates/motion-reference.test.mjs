@@ -18,13 +18,12 @@ assert.ok(picks.length <= 20);
 for (const start of [0, 2, 4]) assert.ok(picks.some((t) => t >= start + 0.6 && t < start + 2), `keep settled view of shot ${start}: ${picks}`);
 assert.deepEqual(cutsOf(times.map(() => new Float32Array([0.5])), times, 3).cuts, [0]);
 assert.deepEqual(referenceTimes([], [], 6), []);
-const longTimes = Array.from({ length: 140 }, (_, i) => i * 0.2);
-const longSignatures = longTimes.map((_, i) => new Float32Array([Math.min(5, Math.floor(i / 20)) % 2]));
-const longPicks = referenceTimes(longSignatures, longTimes, 28);
-if (longPicks.length < 20) {
-  const coverage = [0, ...longPicks, 28];
-  assert.ok(coverage.every((t, i) => !i || t - coverage[i - 1] < 2), `long gaps filled despite boundary/settled pairs: ${longPicks}`);
-}
+const longTimes = Array.from({ length: 60 }, (_, i) => i * 0.2);
+const longSignatures = longTimes.map((_, i) => new Float32Array([Math.floor(i / 20) % 2]));
+const longPicks = referenceTimes(longSignatures, longTimes, 12);
+assert.ok(longPicks.length < 20, "fixture exercises gap filling below the cap");
+const coverage = [0, ...longPicks, 12];
+assert.ok(coverage.every((t, i) => !i || t - coverage[i - 1] < 2), `long gaps filled despite boundary/settled pairs: ${longPicks}`);
 const rapidTimes = Array.from({ length: 480 }, (_, i) => i * 0.2);
 const rapid = rapidTimes.map((_, i) => new Float32Array([Math.floor(i / 5) % 2]));
 const limited = referenceTimes(rapid, rapidTimes, 96);
