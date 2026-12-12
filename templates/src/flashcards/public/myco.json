@@ -1,7 +1,7 @@
 {
   "id": "myco/flashcards",
   "name": "记忆卡",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "kind": "custom",
   "category": "tools",
   "icon": "icon.svg",

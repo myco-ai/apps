@@ -1,7 +1,7 @@
 {
   "id": "myco/api-lab",
   "name": "接口调试",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "kind": "custom",
   "category": "dev",
   "icon": "icon.svg",
