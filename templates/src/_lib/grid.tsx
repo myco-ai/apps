@@ -6,8 +6,8 @@ import { t as uiText, locale } from "./i18n";
 import "@glideapps/glide-data-grid/dist/index.css";
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
-  CompactSelection, DataEditor, GridCellKind, GridColumnIcon,
-  type DataEditorRef, type EditableGridCell, type GridCell, type GridColumn, type GridSelection, type Item, type Theme,
+  CompactSelection, DataEditor, GridCellKind, GridColumnIcon, sprites,
+  type DataEditorRef, type DrawHeaderCallback, type EditableGridCell, type GridCell, type GridColumn, type GridSelection, type Item, type SpriteMap, type Theme,
 } from "@glideapps/glide-data-grid";
 import { ArrowDownToLine, ArrowUpToLine, Maximize2, Plus, Trash2 } from "lucide-react";
 import { parse, uid, type Field, type FieldType } from "./fields";
@@ -34,7 +34,7 @@ export function gridTheme(dark: boolean): Partial<Theme> {
     headerFontStyle: "500 13px", baseFontStyle: "14px", fontFamily: FONT, editorFontSize: "14px", cellHorizontalPadding: 10, roundingRadius: 6,
   } : {
     accentColor: "#1f2329", accentFg: "#ffffff", accentLight: "rgba(31, 35, 41, 0.08)",
-    textDark: "#1f2329", textMedium: "#646a73", textLight: "#8f959e", textBubble: "#1f2329", textHeader: "#646a73", textHeaderSelected: "#ffffff",
+    textDark: "#1f2329", textMedium: "#646a73", textLight: "#8f959e", textBubble: "#1f2329", textHeader: "#646a73", textHeaderSelected: "#1f2329",
     bgIconHeader: "#8f959e", fgIconHeader: "#ffffff",
     bgCell: "#ffffff", bgCellMedium: "#f8f9fa", bgHeader: "#f5f6f7", bgHeaderHasFocus: "#e8e9eb", bgHeaderHovered: "#eff0f1",
     bgBubble: "#eff0f1", bgBubbleSelected: "#ffffff", bgSearchResult: "#fff3c4",
@@ -42,6 +42,29 @@ export function gridTheme(dark: boolean): Partial<Theme> {
     headerFontStyle: "500 13px", baseFontStyle: "14px", fontFamily: FONT, editorFontSize: "14px", cellHorizontalPadding: 10, roundingRadius: 6,
   };
 }
+
+/** A selected column's header: a step up from the header of the cell you are
+ *  in, over the tint its cells get. The grid would paint it in the accent
+ *  colour, near white in the dark, and the icon's plate always white. */
+const SELECTED = {
+  dark: { ground: "#474747", plate: "#ebebeb", glyph: "#474747" },
+  light: { ground: "#d9dce1", plate: "#1f2329", glyph: "#ffffff" },
+};
+const headerOf = (dark: boolean): { drawHeader: DrawHeaderCallback; headerIcons: SpriteMap } => {
+  const c = SELECTED[dark ? "dark" : "light"];
+  return {
+    drawHeader: ({ ctx, rect, isSelected }, draw) => {
+      if (isSelected) {
+        ctx.fillStyle = c.ground;
+        ctx.fillRect(rect.x + 1, rect.y, rect.width - 1, rect.height); // (the line on its left stays)
+      }
+      draw();
+    },
+    // Only a selected column's icon is asked for on a "white" plate.
+    headerIcons: Object.fromEntries(Object.entries(sprites).map(([name, icon]) => [name,
+      (p) => icon(p.bgColor === "white" ? { bgColor: c.plate, fgColor: c.glyph } : p)] as const)) as SpriteMap,
+  };
+};
 
 function cellOf(f: Field, v: unknown, dark: boolean, people: string[]): GridCell {
   const s = v === undefined || v === null ? "" : Array.isArray(v) ? v.join(", ") : String(v);
@@ -94,6 +117,7 @@ export function SheetGrid({ sheet, rows, dark, onOpen, search, setSearch, onSort
   const [hover, setHover] = useState(-1);
   const people = useMemo(() => sheet.people(), [sheet, sheet.version]); // eslint-disable-line react-hooks/exhaustive-deps
   const theme = useMemo(() => gridTheme(dark), [dark]);
+  const header = useMemo(() => headerOf(dark), [dark]);
 
   const columns = useMemo<GridColumn[]>(() => fields.map((f, i) => ({
     id: f.id, title: f.name, icon: ICON[f.type] || GridColumnIcon.HeaderString, hasMenu: true,
@@ -142,6 +166,8 @@ export function SheetGrid({ sheet, rows, dark, onOpen, search, setSearch, onSort
         getCellContent={getCellContent}
         customRenderers={renderers}
         theme={theme}
+        drawHeader={header.drawHeader}
+        headerIcons={header.headerIcons}
         width="100%"
         height="100%"
         rowHeight={36}
